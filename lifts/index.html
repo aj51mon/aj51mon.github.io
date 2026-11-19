@@ -1437,7 +1437,7 @@ function renderActive(){
       const pre = qn && (qn.kg || it.bw) ? qn : ghost && (it.bw || !ghost.bw) ? ghost : (lastHere || (lt && !lt.bw && !(cab && it.setup) ? lt : null));
       const f = wuFlags(it.sets); let wn = 0;
       const known = !!libEx(it.ex);
-      return `<div class="sx">
+      return `<div class="sx" data-i="${i}">
         <div class="sx-h"><b>${esc(it.ex)}</b>${known ? `<span class="hint">${esc(bodyOf(it.ex))}</span>` : ""}</div>
         <div class="sx-tools">${known ? "" : `<select data-act="sbody" data-i="${i}" aria-label="Body part">${GROUPS.map(g => `<option ${g === bodyOf(it.ex) ? "selected" : ""}>${g}</option>`).join("")}</select>`}
           <label><input type="checkbox" data-act="sbw" data-i="${i}" ${it.bw ? "checked" : ""}> Bodyweight</label>
@@ -1559,7 +1559,7 @@ function sessClick(e){
     const want = document.getElementById("ewu").checked; if (want === autoWu) delete x.wu; else x.wu = want;
     active.edit = null; saveActive(); render();
   }
-  else if (act === "srm") { if (active.items[i].sets.length && !arm("Remove?")) return; active.items.splice(i, 1); saveActive(); render(); }
+  else if (act === "srm") { if (!arm("Tap again to remove")) return; active.items.splice(i, 1); saveActive(); render(); }
   else if (act === "sadd") {
     acBox.hidden = true;
     let ex = document.getElementById("sadd").value.trim(); if (!ex) return smsg("Type an exercise name to add.");
@@ -1618,8 +1618,17 @@ function sessChange(e){
   else if (t.dataset.act === "sph") { active.items[i].ph = t.checked; phmap[active.items[i].ex.toLowerCase()] = t.checked; wr(HKEY, phmap); saveActive(); render(); }
   else if (t.dataset.act === "sbody") { exmap[active.items[i].ex.toLowerCase()] = t.value; wr(MKEY, exmap); render(); }
 }
-$("#sessbox").addEventListener("click", sessClick);
-$("#sessbox").addEventListener("change", sessChange);
+/* Keep the exercise you're working on still on screen: logging a set collapses the ones above it, which used to throw the page down */
+const NOANCHOR = new Set(["finish", "endlast", "discard", "view", "start", "sadd", "sreopen", "srm"]);
+const anchored = fn => e => {
+  const a = e.target.closest && e.target.closest("[data-act]"), el = e.target.closest && e.target.closest(".sx[data-i]");
+  const keep = el && active && !(a && NOANCHOR.has(a.dataset.act)), id = keep ? el.dataset.i : null;
+  const pin = () => document.getElementById("sk-" + id) || document.querySelector(`#sessbox .sx[data-i="${id}"]`), top = keep ? pin().getBoundingClientRect().top : 0;
+  fn(e);
+  if (keep && active) { const n = pin(); if (n) { const d = n.getBoundingClientRect().top - top; if (Math.abs(d) > 1) scrollBy(0, d); } }
+};
+$("#sessbox").addEventListener("click", anchored(sessClick));
+$("#sessbox").addEventListener("change", anchored(sessChange));
 $("#list").addEventListener("click", e => { const b = e.target.closest("[data-act]"); if (b && ["start","bedit","pdel"].includes(b.dataset.act)) { e.preventDefault(); sessClick(e); } });
 
 /* ---------- Friends version: build your own library on the phone ---------- */
