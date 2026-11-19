@@ -80,6 +80,7 @@ Incline Dumbbell Curl|Arms||pi|incline curl
 Preacher Curl|Arms||i|ez preacher curl
 Dumbbell Preacher Curl|Arms||pi|
 Cable Curl|Arms||i|cable curls;cable bicep curl
+Single-Arm Cable Curl|Arms||pi|one arm cable curl;single arm cable curl;unilateral cable curl
 Bayesian Cable Curl|Arms||pi|bayesian curl
 Concentration Curl|Arms||pi|
 Spider Curl|Arms||i|
