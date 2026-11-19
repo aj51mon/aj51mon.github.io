@@ -233,6 +233,9 @@ body.resting .wrap{padding-bottom:96px}
 .acbox button:hover,.acbox button.on{background:var(--chip)}
 .acbox .m{font-size:12px;color:var(--muted);white-space:nowrap}
 .acbox .m.u{color:var(--accent);font-weight:700}
+.setuprow{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px;align-items:center}
+.setuprow label{font-size:13px;font-weight:600;color:var(--muted)}
+.setuprow input{padding:6px 9px;font-size:15px}
 mark{background:var(--accent-soft);color:inherit;border-radius:3px}
 @media (prefers-reduced-motion:reduce){.chev{transition:none}}
 /* Coach tab */
@@ -569,7 +572,7 @@ $("#list").addEventListener("click", e => {
 /* ---------- Lifts: logging + progress ---------- */
 async function doExport(){
   const name = FRIENDS ? `gym-tracker-${iso(new Date())}.json` : `gym-log-${iso(new Date())}.json`;
-  const blob = new Blob([JSON.stringify({app:"gym-library", version:4, exported:new Date().toISOString(), log, bodyweight:bwlog, sessions:wsess, plans, exmap, cardio:clog, perhand:phmap, restmap, prior:prmap, coach: COACH.exportData(), lib: FRIENDS ? {exercises: DATA.exercises, coaching: DATA.coaching} : undefined}, null, 1)], {type:"application/json"});
+  const blob = new Blob([JSON.stringify({app:"gym-library", version:4, exported:new Date().toISOString(), log, bodyweight:bwlog, sessions:wsess, plans, exmap, cardio:clog, perhand:phmap, restmap, prior:prmap, setups:setupmap, coach: COACH.exportData(), lib: FRIENDS ? {exercises: DATA.exercises, coaching: DATA.coaching} : undefined}, null, 1)], {type:"application/json"});
   let done = false;
   try { const f = new File([blob], name, {type:"application/json"}); if (navigator.canShare?.({files:[f]})) { await navigator.share({files:[f], title:name}); done = true; } } catch(err) { if (err?.name === "AbortError") return; }
   if (!done) { const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); }
@@ -735,8 +738,12 @@ function rankPanel(ex){
   </div>`;
 }
 
+let setupSel = {};
 function liftCard(ex){
-  const ss = sessions(ex), bw = isBW(ex), last = ss[ss.length-1];
+  const sus = isCable(ex) ? setupsUsed(ex) : [], sel = sus.length ? (setupSel[ex] !== undefined ? setupSel[ex] : (setupOf(ex) && sus.some(v => sameSetup(v, setupOf(ex))) ? setupOf(ex) : "__all")) : "__all";
+  const ssAll = sessions(ex), ss = sel === "__all" ? ssAll : ssAll.map(s2 => ({...s2, sets: s2.sets.filter(x => sameSetup(x.setup, sel))})).filter(s2 => s2.sets.length);
+  if (!ss.length) return "";
+  const bw = isBW(ex), last = ss[ss.length-1];
   const fmtSet = x => x.carry ? `${num(x.kg)} kg × ${Math.round(x.dist || 0)} m` : x.bw ? `${x.reps} reps` : `${num(x.kg)} × ${x.reps}`;
   const bestLast = last.sets.some(x => x.carry) ? (() => { const b = last.sets.reduce((a, x) => (x.kg || 0) > (a.kg || 0) ? x : a); return fmtSet(b); })() : bw ? Math.max(...last.sets.map(x => x.reps)) + " reps" : (() => { const b = last.sets.reduce((a, x) => x.kg > a.kg || (x.kg === a.kg && x.reps > a.reps) ? x : a); return `${num(b.kg)} kg × ${b.reps}`; })();
   const open = openEx === ex;
@@ -753,7 +760,8 @@ function liftCard(ex){
       big = `<b>${unit === "× BW" ? b.toFixed(2) : num(b)}</b><span class="meta">${unit}</span>`;
       if (inR.length > 1) delta = `<span class="delta ${ch > 0 ? "up" : ch < 0 ? "down" : ""}">${ch > 0 ? "+" : ""}${unit === "× BW" ? ch.toFixed(2) : num(ch)} ${unit} over ${RLABEL[range]}</span>`;
     }
-    body = `<div class="seg">${ms.map(k => `<button class="chip" data-act="metric" data-ex="${esc(ex)}" data-v="${k}" aria-pressed="${k===m}">${METRICS[k].label}</button>`).join("")}</div>
+    body = `${sus.length ? `<div class="seg">${["__all", ...sus].map(v => `<button class="chip" data-act="setupsel" data-ex="${esc(ex)}" data-v="${esc(v)}" aria-pressed="${v === "__all" ? sel === "__all" : sameSetup(v, sel)}">${v === "__all" ? "All setups" : esc(v)}</button>`).join("")}</div>${sel === "__all" ? `<div class="note">Different stations and attachments aren't comparable. Pick a setup to see a fair trend.</div>` : ""}` : ""}
+      <div class="seg">${ms.map(k => `<button class="chip" data-act="metric" data-ex="${esc(ex)}" data-v="${k}" aria-pressed="${k===m}">${METRICS[k].label}</button>`).join("")}</div>
       <div class="seg">${Object.keys(RANGES).map(k => `<button class="chip" data-act="range" data-v="${k}" aria-pressed="${k===range}">${k === "all" ? "All" : k.toUpperCase()}</button>`).join("")}</div>
       ${rankPanel(ex)}
       ${inR.length ? `<div class="big">${big}${delta}</div>${(() => {
@@ -777,7 +785,7 @@ function liftCard(ex){
         : `<button class="linkbtn" style="margin-top:10px" data-act="rn" data-ex="${esc(ex)}">Rename or merge</button>`}`;
   }
   return `<article class="card"><button class="lift-h" data-act="open" data-ex="${esc(ex)}" aria-expanded="${open}">
-      <div style="min-width:0"><h2>${esc(ex)}${(() => { const r = rankOf(ex); return r && r.tier ? `<span class="tier sm">${r.tier}</span>` : ""; })()}</h2><div class="meta">${bw ? "Bodyweight" : "Weighted"} · ${ss.length} session${ss.length===1?"":"s"} · last ${fmtD(last.d)}: ${bestLast}</div></div>
+      <div style="min-width:0"><h2>${esc(ex)}${(() => { const r = rankOf(ex); return r && r.tier ? `<span class="tier sm">${r.tier}</span>` : ""; })()}</h2><div class="meta">${bw ? "Bodyweight" : "Weighted"}${sel !== "__all" ? ` · ${esc(sel)}` : ""} · ${ss.length} session${ss.length===1?"":"s"} · last ${fmtD(last.d)}: ${bestLast}</div></div>
       <span class="chev" style="transform:rotate(${open ? 90 : 0}deg)" aria-hidden="true">›</span></button>${body}</article>`;
 }
 
@@ -902,6 +910,7 @@ $("#list").addEventListener("click", async e => {
   if (act === "predit") { priorEdit = b.dataset.ex; render(); return; }
   if (act === "prsave") { const kg = parseFloat(document.getElementById("pr-kg").value), reps = parseInt(document.getElementById("pr-reps").value, 10) || 1, k = b.dataset.ex.toLowerCase();
     if (kg > 0) prmap[k] = {kg, reps}; else delete prmap[k]; savePrior(); priorEdit = null; render(); return; }
+  if (act === "setupsel") { setupSel[b.dataset.ex] = b.dataset.v; render(); return; }
   if (act === "target") { store.set("gl-target", b.dataset.v); render(); return; }
   if (act === "open") { openEx = openEx === b.dataset.ex ? null : b.dataset.ex; store.set("openEx", openEx || ""); render(); }
   else if (act === "metric") { metricSel[b.dataset.ex] = b.dataset.v; render(); }
@@ -950,6 +959,7 @@ $("#list").addEventListener("change", async e => {
     if (d.perhand && typeof d.perhand === "object") phmap = {...d.perhand, ...phmap};
     if (d.restmap && typeof d.restmap === "object") { restmap = {...d.restmap, ...restmap}; wr("gl-rest-v1", restmap); }
     if (d.prior && typeof d.prior === "object") { prmap = {...d.prior, ...prmap}; savePrior(); }
+    if (d.setups && typeof d.setups === "object") { setupmap = {...d.setups, ...setupmap}; wr("gl-setup-v1", setupmap); }
     if (Array.isArray(d.coach)) COACH.importData(d.coach);
     wr(SKEY, wsess); wr(PKEY, plans); wr(MKEY, exmap); wr(CKEY, clog); wr(HKEY, phmap);
     if (!saveLog() || !saveBW()) throw new Error("save");
@@ -1061,8 +1071,17 @@ const clock = ms => new Date(ms).toLocaleTimeString("en-AU", {hour:"numeric", mi
 const dur = ms => { const m = Math.max(0, Math.round(ms / 60000)); return m < 60 ? `${m}:00`.replace(/:00$/, " min") : `${Math.floor(m/60)} h ${m%60} min`; };
 const elapsed = ms => { const s = Math.max(0, Math.floor(ms / 1000)), h = Math.floor(s/3600), m = Math.floor(s%3600/60); return h ? `${h}:${String(m).padStart(2,"0")}:${String(s%60).padStart(2,"0")}` : `${m}:${String(s%60).padStart(2,"0")}`; };
 
-function lastSess(ex){
-  const ss = sessions(ex).filter(s => !active || !s.sets.some(x => x.sid === active.id));
+/* ---------- Cable setups: station + attachment, so cable numbers only compare like with like ---------- */
+const isCable = ex => /cable|pushdown|push down|pull ?down|pulldown|face pull|crossover|pallof|seated row|low row|straight-arm|pull-through|kickback/i.test(ex) && !/plate|dumbbell|machine low|hammer strength/i.test(ex);
+let setupmap = rd("gl-setup-v1", {}); if (typeof setupmap !== "object" || !setupmap) setupmap = {};
+const normSetup = v => String(v || "").replace(/\s+/g, " ").trim();
+const sameSetup = (a, b) => normSetup(a).toLowerCase() === normSetup(b).toLowerCase();
+const setupOf = ex => setupmap[String(ex).toLowerCase()] || "";
+const setupsUsed = ex => [...new Set(log.filter(l => l.ex === ex && l.setup).map(l => normSetup(l.setup)))];
+function lastSess(ex, setup){
+  const cab = isCable(ex) && setup !== undefined;
+  const ss = sessions(ex).filter(s => !active || !s.sets.some(x => x.sid === active.id))
+    .map(s => cab ? {...s, sets: s.sets.filter(x => sameSetup(x.setup, setup))} : s).filter(s => s.sets.length);
   return ss.length ? ss[ss.length-1] : null;
 }
 let restmap = rd("gl-rest-v1", {}); if (typeof restmap !== "object" || !restmap) restmap = {};
@@ -1102,7 +1121,7 @@ document.getElementById("restbar").addEventListener("click", e => {
   saveActive(); tickRest();
 });
 
-function mkItem(ex, plan){ return {ex, carry: isCarry(ex), bw: isCarry(ex) ? false : defaultBW(ex), ph: isPerHand(ex), plan: plan || null, sets: [], acc: 0, seg: null, closed: false}; }
+function mkItem(ex, plan){ return {ex, setup: isCable(ex) ? setupOf(ex) : "", carry: isCarry(ex), bw: isCarry(ex) ? false : defaultBW(ex), ph: isPerHand(ex), plan: plan || null, sets: [], acc: 0, seg: null, closed: false}; }
 /* ---------- Today: the day's plan, targets and warm-ups ---------- */
 const DAYS = ["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
 const dayPlan = (d = new Date()) => { const k = DAYS[d.getDay()].toLowerCase(), A = allPlans(); return A.find(p => p.custom && p.name.toLowerCase().startsWith(k)) || A.find(p => p.name.toLowerCase().startsWith(k)); };
@@ -1115,7 +1134,8 @@ function targetFor(p, i){
   const pk = planKg(it.reps);
   const prev = wsess.filter(r => r.wid === p.id).sort((a, b) => b.start - a.start)[0];
   const li = prev && prev.items.find(x => x.ex === it.ex);
-  const W = li ? working(li.sets).filter(x => !x.bw && x.kg) : [];
+  let W = li ? working(li.sets).filter(x => !x.bw && x.kg) : [];
+  if (isCable(it.ex)) { const cur = setupOf(it.ex); W = W.filter(x => sameSetup(x.setup, cur)); if (!W.length && cur) return {kg: null, reps: rr[0], why: `first time on ${cur}: find a weight that leaves 1–2 reps in reserve`}; }
   if (!W.length) return pk ? {kg: pk, reps: rr[0], why: "starting weight"} : {kg: null, reps: rr[0], why: isCarry(it.ex) ? "pick a weight you can carry the full distance standing tall" : defaultBW(it.ex) ? "" : "pick a weight that leaves 1–2 reps in reserve"};
   const top = Math.max(...W.map(x => x.kg)), atTop = W.filter(x => x.kg >= top - 0.01);
   const hi = rr[1] || rr[0], lo = rr[0];
@@ -1215,12 +1235,12 @@ function finishWorkout(endAt){
   });
   const quality = buildQuality(active, done, date);
   const skippedNames = active.items.filter(it => it.plan && !it.sets.length).map(it => it.ex);
-  done.forEach(it => it.sets.forEach(x => log.push({id: Date.now().toString(36) + Math.random().toString(36).slice(2,6), ex: it.ex, date, kg: x.bw ? null : x.kg, reps: x.reps, bw: x.bw, ph: !!x.ph, sid: active.id, ...(x.carry ? {carry: true, dist: x.dist} : {}), ...(typeof x.wu === "boolean" ? {wu: x.wu} : {}), ...(x.rir != null ? {rir: x.rir} : {})})));
+  done.forEach(it => it.sets.forEach(x => log.push({id: Date.now().toString(36) + Math.random().toString(36).slice(2,6), ex: it.ex, date, kg: x.bw ? null : x.kg, reps: x.reps, bw: x.bw, ph: !!x.ph, sid: active.id, ...(x.setup ? {setup: x.setup} : {}), ...(x.carry ? {carry: true, dist: x.dist} : {}), ...(typeof x.wu === "boolean" ? {wu: x.wu} : {}), ...(x.rir != null ? {rir: x.rir} : {})})));
   cardio.forEach(c => clog.push({...c, date, sid: active.id}));
   const rec = {id: active.id, name: active.name, wid: active.wid, date, start: active.start, end, pbs, quality, skipped: skippedNames,
     cardio: cardio.map(c => ({...c})),
     items: done.map(it => ({ex: it.ex, body: bodyOf(it.ex), helpers: helpersOf(it.ex), plan: it.plan || null, target: it.queue ? (it.queue.filter(q => !q.wu).slice(-1)[0] || null) : null, dur: itemDur(it, end),
-      sets: it.sets.map(x => ({kg: x.bw ? null : x.kg, reps: x.reps, bw: x.bw, ph: !!x.ph, ...(x.carry ? {carry: true, dist: x.dist} : {}), ...(typeof x.wu === "boolean" ? {wu: x.wu} : {}), ...(x.rir != null ? {rir: x.rir} : {})}))}))};
+      sets: it.sets.map(x => ({kg: x.bw ? null : x.kg, reps: x.reps, bw: x.bw, ph: !!x.ph, ...(x.setup ? {setup: x.setup} : {}), ...(x.carry ? {carry: true, dist: x.dist} : {}), ...(typeof x.wu === "boolean" ? {wu: x.wu} : {}), ...(x.rir != null ? {rir: x.rir} : {})}))}))};
   wsess.push(rec);
   if (FRIENDS) ensureLib(done.map(it => it.ex));
   if (!saveLog() || !wr(SKEY, wsess) || !wr(CKEY, clog)) return "Couldn't save on this phone. Check storage isn't full.";
@@ -1234,7 +1254,8 @@ function buildQuality(a, done, date, exSid){
   const exs = [], ideas = [];
   const now = Date.now();
   done.forEach(it => {
-    const prior = log.filter(l => l.ex === it.ex && l.date <= date && (!exSid || l.sid !== exSid));
+    const su = isCable(it.ex) ? (it.sets.find(x => x.setup) || {}).setup || "" : null;
+    const prior = log.filter(l => l.ex === it.ex && l.date <= date && (!exSid || l.sid !== exSid) && (su === null || (su && sameSetup(l.setup, su))));
     const byDay = {}; prior.forEach(l => (byDay[l.date] = byDay[l.date] || []).push(l));
     const days = Object.keys(byDay).sort();
     const bw = it.sets.every(x => x.bw), WS = working(it.sets);
@@ -1292,7 +1313,8 @@ function prsFor(rec){
   const out = [];
   rec.items.forEach(it => {
     const W = it.sets.filter(x => !x.bw && x.kg); if (!W.length) return;
-    const prior = log.filter(l => l.ex === it.ex && l.date <= rec.date && l.sid !== rec.id && !l.bw && l.kg); if (!prior.length) return;
+    const su = isCable(it.ex) ? (it.sets.find(x => x.setup) || {}).setup || "" : null;
+    const prior = log.filter(l => l.ex === it.ex && l.date <= rec.date && l.sid !== rec.id && !l.bw && l.kg && (su === null || (su && sameSetup(l.setup, su)))); if (!prior.length) return;
     const pk = Math.max(...prior.map(l => l.kg)), tk = Math.max(...W.map(x => x.kg));
     const pe = Math.max(...prior.map(e1)), te = Math.max(...W.map(e1));
     const pre = priorOf(it.ex);
@@ -1361,19 +1383,21 @@ function plannedInfo(){
     const W = working(it.sets); if (!W.length) return;
     const ns = (range2(it.plan.sets) || [1])[0], rr = range2(String(it.plan.reps).replace(/@.*$/, "")) || [1, 1];
     const carry = W.some(x => x.carry), bwx = W.every(x => x.bw), val = x => carry ? (x.dist || 0) : x.reps;
-    const key = r.wid + "|" + it.ex, top = Math.max(0, ...W.filter(x => !x.bw && x.kg).map(x => x.kg));
-    const tgt = bwx ? null : it.target && it.target.kg ? it.target.kg : lastTop[key] != null ? lastTop[key] : planKg(it.plan.reps);
+    const su = isCable(it.ex) ? (W.find(x => x.setup) || {}).setup || "" : "", cname = su ? `${it.ex} · ${normSetup(su)}` : it.ex;
+    const key = r.wid + "|" + cname, top = Math.max(0, ...W.filter(x => !x.bw && x.kg).map(x => x.kg));
+    const tgt = bwx ? null : it.target && it.target.kg ? it.target.kg : lastTop[key] != null ? lastTop[key] : su ? null : planKg(it.plan.reps); /* first session on a new cable setup is a baseline */
     /* a set counts if it meets the planned weight and reps, or is at least as hard (heavier for fewer reps, same est. 1RM or more) */
     const need = tgt ? tgt * (1 + rr[0] / 30) : 0;
     const good = W.filter(x => bwx || carry || !tgt ? val(x) >= rr[0] : ((x.kg || 0) >= tgt - 0.01 && x.reps >= rr[0]) || (x.kg || 0) * (1 + x.reps / 30) >= need - 0.01).length;
     if (top) lastTop[key] = top;
-    (out[it.ex] = out[it.ex] || {sessions: [], next: ""}).sessions.push({d: r.date, hit: good >= ns, heavy: !!(tgt && top > tgt + 0.01),
+    (out[cname] = out[cname] || {sessions: [], next: ""}).sessions.push({d: r.date, hit: good >= ns, heavy: !!(tgt && top > tgt + 0.01),
       detail: `${good} of ${ns} sets at ${tgt ? num(tgt) + " kg × " : ""}${rr[0]}+${carry ? " m" : ""}`});
   }));
   allPlans().forEach(p => { if (!DAYS.some(dn => p.name.startsWith(dn))) return; p.items.forEach((it, k) => {
-    if (!out[it.ex]) return; const t = targetFor(p, k), reps = String(it.reps).replace(/\s*@.*$/, "");
+    const key2 = isCable(it.ex) && setupOf(it.ex) ? `${it.ex} · ${normSetup(setupOf(it.ex))}` : it.ex;
+    if (!out[key2]) return; const t = targetFor(p, k), reps = String(it.reps).replace(/\s*@.*$/, "");
     const txt = `${p.name.slice(0, 3)} ${it.sets} × ${reps}${t.kg ? ` @ ${num(t.kg)} kg` : ""}`;
-    out[it.ex].next = out[it.ex].next ? out[it.ex].next + "; " + txt : txt; }); });
+    out[key2].next = out[key2].next ? out[key2].next + "; " + txt : txt; }); });
   return out;
 }
 function lastActivity(a){ let t = a.start; a.items.forEach(it => it.sets.forEach(x => { if (x.ts && x.ts > t) t = x.ts; })); (a.cardio || []).forEach(c => { if (c.ts && c.ts > t) t = c.ts; }); return t; }
@@ -1390,10 +1414,10 @@ function renderActive(){
         const v = it.sets.reduce((s2, x) => s2 + vOf(x), 0), bwAll = it.sets.every(x => x.bw);
         return `<div class="closed"><div style="min-width:0"><b>${esc(it.ex)}</b><div class="hint">${it.sets.length} set${it.sets.length===1?"":"s"} · ${bwAll ? it.sets.reduce((s2, x) => s2 + x.reps, 0) + " reps" : num(v) + " kg"} · ${mins(itemDur(it))} min</div></div><button class="ghost" data-act="sreopen" data-i="${i}">Reopen</button></div>`;
       }
-      const lt = lastTop(it.ex), lastHere = it.sets[it.sets.length-1], ls = lastSess(it.ex), nx = it.sets.length;
+      const cab = isCable(it.ex), lt = lastTop(it.ex), lastHere = it.sets[it.sets.length-1], ls = lastSess(it.ex, cab ? (it.setup || "") : undefined), nx = it.sets.length;
       const ghost = ls && ls.sets[nx];
       const qn = it.queue && it.queue[nx];
-      const pre = qn && (qn.kg || it.bw) ? qn : ghost && (it.bw || !ghost.bw) ? ghost : (lastHere || (lt && !lt.bw ? lt : null));
+      const pre = qn && (qn.kg || it.bw) ? qn : ghost && (it.bw || !ghost.bw) ? ghost : (lastHere || (lt && !lt.bw && !(cab && it.setup) ? lt : null));
       const f = wuFlags(it.sets); let wn = 0;
       const known = !!libEx(it.ex);
       return `<div class="sx">
@@ -1404,7 +1428,9 @@ function renderActive(){
           ${it.carry ? `<label><input type="checkbox" data-act="scarry" data-i="${i}" checked> Distance (m)</label>` : ""}
           <button class="linkbtn" data-act="srm" data-i="${i}">Remove</button></div>
         ${it.plan ? `<div class="hint">Plan: ${it.plan.sets ? esc(it.plan.sets) + " × " : ""}${esc(it.plan.reps)}</div>` : ""}
-        ${ls ? `<div class="hint">Last time (${fmtD(ls.d)}): ${(() => { const lf2 = wuFlags(ls.sets); return ls.sets.map((x, k) => (lf2[k] ? "W " : "") + fmtSet(x)).join(" · "); })()}</div>` : ""}
+        ${cab ? `<div class="setuprow"><label for="su-${i}">Setup</label><input id="su-${i}" class="plain" data-act="ssetup" data-i="${i}" list="su-list-${i}" value="${esc(it.setup || "")}" placeholder="e.g. Stn 3 · rope" autocomplete="off"><datalist id="su-list-${i}">${setupsUsed(it.ex).map(v => `<option value="${esc(v)}"></option>`).join("")}</datalist></div>` : ""}
+        ${cab && !ls && sessions(it.ex).length ? `<div class="hint">No history on this setup yet: today sets the baseline${it.setup ? "" : ". Add the station and attachment above"}.</div>` : ""}
+        ${ls ? `<div class="hint">Last time${cab && it.setup ? ` on ${esc(it.setup)}` : ""} (${fmtD(ls.d)}): ${(() => { const lf2 = wuFlags(ls.sets); return ls.sets.map((x, k) => (lf2[k] ? "W " : "") + fmtSet(x)).join(" · "); })()}</div>` : ""}
         ${it.sets.length ? `<div class="sets" style="margin:0">${it.sets.map((x, j) => `<button class="setb${f[j] ? " wu" : ""}${active.edit && active.edit.i === i && active.edit.j === j ? " on" : ""}" data-act="sedit" data-i="${i}" data-j="${j}"><span class="k">${f[j] ? "W" : ++wn}</span> ${fmtSet(x)}${rirTxt(x)}</button>`).join("")}</div>
           <div class="hint">Tap a set to edit it or mark it as a warm-up.</div>` : ""}
         ${active.edit && active.edit.i === i ? (() => { const x = it.sets[active.edit.j]; if (!x) return ""; return `<div class="edrow">
@@ -1489,7 +1515,7 @@ function sessClick(e){
     it.closed = false; if (!it.seg) it.seg = now;
     const rq = document.getElementById("sq-" + i).value;
     const qn = it.queue && it.queue[it.sets.length];
-    it.sets.push(it.carry && !it.bw ? {kg, reps: 1, dist: reps, carry: true, bw: false, ph: !!it.ph, ts: now} : {kg: it.bw ? null : kg, reps, bw: it.bw, ph: !it.bw && !!it.ph, ts: now, ...(rq !== "" ? {rir: +rq} : {}), ...(qn && qn.wu && Math.abs(qn.kg - kg) < 0.01 ? {wu: true} : {})});
+    it.sets.push(it.carry && !it.bw ? {kg, reps: 1, dist: reps, carry: true, bw: false, ph: !!it.ph, ts: now} : {...(it.setup ? {setup: it.setup} : {}), kg: it.bw ? null : kg, reps, bw: it.bw, ph: !it.bw && !!it.ph, ts: now, ...(rq !== "" ? {rir: +rq} : {}), ...(qn && qn.wu && Math.abs(qn.kg - kg) < 0.01 ? {wu: true} : {})});
     primeAudio(); keepAwake(true);
     const dur = qn && qn.wu ? 60 : restFor(it); active.rest = {ex: it.ex, dur, end: now + dur * 1000};
     active.edit = null; saveActive(); render(); tickRest();
@@ -1566,6 +1592,11 @@ function sessChange(e){
   if (!active) return;
   const i = +t.dataset.i;
   if (t.dataset.act === "sbw") { active.items[i].bw = t.checked; saveActive(); render(); }
+  else if (t.dataset.act === "ssetup") { const v = normSetup(t.value), it = active.items[i]; it.setup = v; setupmap[it.ex.toLowerCase()] = v; wr("gl-setup-v1", setupmap);
+    /* new setup before any sets: re-plan this exercise from history on that setup */
+    const p = active.wid && allPlans().find(x => x.id === active.wid), k = p ? p.items.findIndex(x => x.ex === it.ex) : -1;
+    if (k >= 0 && !it.sets.length) { const t2 = targetFor(p, k), ns = (range2(p.items[k].sets) || [3])[0]; it.queue = t2.kg || t2.reps ? Array.from({length: ns}, () => ({kg: t2.kg, reps: t2.reps})) : null; it.why = t2.why; }
+    saveActive(); render(); }
   else if (t.dataset.act === "scarry") { active.items[i].carry = t.checked; saveActive(); render(); }
   else if (t.dataset.act === "sph") { active.items[i].ph = t.checked; phmap[active.items[i].ex.toLowerCase()] = t.checked; wr(HKEY, phmap); saveActive(); render(); }
   else if (t.dataset.act === "sbody") { exmap[active.items[i].ex.toLowerCase()] = t.value; wr(MKEY, exmap); render(); }
@@ -1923,6 +1954,9 @@ function analyse(store, opts) {
       bestTop: (S.find(x => x.best === allBest) || {}).top || null});
   }
   /* lifts in your plan are judged on hitting the plan, not on beating a best every session */
+  /* cable lifts logged before setups existed mix stations and attachments: never call them down or stalled */
+  const MIX = new Set(opts.mixedCable || []);
+  for (const l of liftReport) if (MIX.has(l.ex) && ['stalled', 'regressing'].includes(l.status)) { l.status = 'holding'; l.mixed = true; }
   const PL = opts.planned || {};
   for (const l of liftReport) {
     const P = PL[l.ex]; if (!P) continue;
@@ -1990,6 +2024,7 @@ function gradeWorkons(prevReport, store, A) {
   const spanDays = Math.max(1, dayNum(A.nowDate) - dayNum(since));
   return prevReport.workons.map(w => {
     const c = w.check || {}; let result = 'pending', detail = '';
+    if (c.type === 'beat' && (A.lifts || []).some(l => l.ex === c.ex && l.mixed)) return {...w, result: 'retired', detail: 'Logged across different cable stations and attachments, so it can\'t be compared. Track it on one setup from now on.'};
     if (c.type === 'beat' && (A.lifts || []).some(l => l.ex === c.ex && l.plan)) return {...w, result: 'retired', detail: 'Replaced by your plan: hitting each planned session is the target now.'};
     if (!newDays.length) return {...w, result: 'pending', detail: 'No training logged since that update.'};
     const PLf = (A.lifts || []).find(l => l.ex === c.ex && l.plan);
@@ -2149,7 +2184,7 @@ function cardioName(t) { return ({row: 'Row', ski: 'SkiErg', 'run-in': 'Indoor r
 // ---- one full update ----
 function runUpdate(store, exp, prevReport, settings) {
   const nowDate = localDate(exp.exported || new Date().toISOString());
-  const A = analyse(store, {nowDate, weeklyTarget: settings.weeklyTarget, planned: exp.planned});
+  const A = analyse(store, {nowDate, weeklyTarget: settings.weeklyTarget, planned: exp.planned, mixedCable: exp.mixedCable});
   const graded = gradeWorkons(prevReport, store, A);
   const F = buildFeedback(A, prevReport, graded);
   // since last update
@@ -2182,8 +2217,9 @@ function runUpdate(store, exp, prevReport, settings) {
     /* warm-ups marked with the app's own rule so Coach and Progress count the same sets */
     const g = {}; log.forEach(l => (g[l.ex + "|" + l.date] = g[l.ex + "|" + l.date] || []).push(l));
     const wuIds = new Set(); Object.values(g).forEach(ss => { const f = wuFlags(ss); ss.forEach((x, k) => { if (f[k]) wuIds.add(x.id); }); });
-    const L = log.map(l => wuIds.has(l.id) ? {...l, wu: true} : l);
-    return {app: "gym-library", exported: exportedIso, log: L, bodyweight: bwlog, sessions: wsess, cardio: clog, prior: prmap, planned: plannedInfo()};
+    const cn = l => isCable(l.ex) && l.setup ? `${l.ex} · ${normSetup(l.setup)}` : l.ex;
+    const L = log.map(l => { const x = wuIds.has(l.id) ? {...l, wu: true} : {...l}; x.ex = cn(l); return x; });
+    return {app: "gym-library", exported: exportedIso, log: L, bodyweight: bwlog, sessions: wsess, cardio: clog, prior: prmap, planned: plannedInfo(), mixedCable: [...new Set(log.filter(l => isCable(l.ex) && !l.setup).map(l => l.ex))]};
   }
   function strip(r) { delete r._hard; delete r._body; return r; }
 
@@ -2242,7 +2278,7 @@ function runUpdate(store, exp, prevReport, settings) {
     h += `<section class="card"><h2>Slipping</h2><ul class="co-list co-miss">${R.misses.map(m => `<li>${esc(m)}</li>`).join("") || "<li>Nothing flagged.</li>"}</ul></section>`;
     h += `<section class="card"><h2>Working</h2><ul class="co-list co-win">${R.wins.map(m => `<li>${esc(m)}</li>`).join("") || "<li>No clear wins this time.</li>"}</ul></section>`;
     if (R.goals && R.goals.length) h += `<section class="card"><h2>Comeback goals</h2>${R.goals.map(g => `<div class="co-bar co-goal"><span>${esc(g.text)}</span><div class="co-tr"><i style="width:${Math.min(100, g.pct)}%;background:var(--accent)"></i></div><b>${g.pct}%</b></div>`).join("")}</section>`;
-    h += `<section class="card"><h2>Lifts</h2><table class="co-t"><tr><th>Lift</th><th>Status</th><th>Best</th><th>Trend</th></tr>${R.lifts.map(l => `<tr><td>${esc(l.ex)}<span class="hint">${l.n} session${l.n > 1 ? "s" : ""}${l.recent ? "" : " · not recent"}${l.plan ? ` · plan hit ${l.plan.hits} of ${l.plan.n}` : ""}</span></td><td><span class="co-s co-s-${l.status}">${STATUS[l.status]}</span></td><td class="co-n">${l.best}${l.unit === "kg" ? "" : `<span class="hint"> ${esc(l.unit)}</span>`}</td><td>${spark(l.series)}</td></tr>`).join("")}</table><div class="hint" style="margin-top:6px">Best = estimated 1RM (Epley), per hand for dumbbells. Lifts in your weekday plan are judged on hitting the plan: On plan, Missed (once), Off plan (twice running).</div></section>`;
+    h += `<section class="card"><h2>Lifts</h2><table class="co-t"><tr><th>Lift</th><th>Status</th><th>Best</th><th>Trend</th></tr>${R.lifts.map(l => `<tr><td>${esc(l.ex)}<span class="hint">${l.n} session${l.n > 1 ? "s" : ""}${l.recent ? "" : " · not recent"}${l.plan ? ` · plan hit ${l.plan.hits} of ${l.plan.n}` : ""}${l.mixed ? " · mixed cable setups" : ""}</span></td><td><span class="co-s co-s-${l.status}">${STATUS[l.status]}</span></td><td class="co-n">${l.best}${l.unit === "kg" ? "" : `<span class="hint"> ${esc(l.unit)}</span>`}</td><td>${spark(l.series)}</td></tr>`).join("")}</table><div class="hint" style="margin-top:6px">Best = estimated 1RM (Epley), per hand for dumbbells. Lifts in your weekday plan are judged on hitting the plan: On plan, Missed (once), Off plan (twice running).</div></section>`;
     const mains = ["chest", "back", "shoulders", "biceps", "triceps", "quads", "hamstrings", "core"], maxV = Math.max(24, ...mains.map(g => R.groups[g].wk));
     h += `<section class="card"><h2>Weekly hard sets</h2>${mains.map(g => { const v = R.groups[g], t = GROUPS[g].target, c = v.wk >= t ? "#3E9B63" : v.wk >= t * .6 ? "#D3962A" : "#D0473A";
       return `<div class="co-bar"><span>${GROUPS[g].label}</span><div class="co-tr" style="position:relative;height:12px"><i style="width:${v.wk / maxV * 100}%;background:${c}"></i><em style="left:${t / maxV * 100}%"></em></div><b>${v.wk}</b></div>`; }).join("")}
