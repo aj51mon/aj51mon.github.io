@@ -1005,7 +1005,8 @@ const CTYPES = [
   {k:"run-in",  label:"Indoor run",  unit:"km", pace:"km", run:true},
   {k:"row",     label:"Row",         unit:"m",  pace:"500"},
   {k:"ski",     label:"SkiErg",      unit:"m",  pace:"500"},
-  {k:"bike",    label:"Bike",        unit:"km", pace:"kmh"}];
+  {k:"bike",    label:"Bike",        unit:"km", pace:"kmh"},
+  {k:"hike",    label:"Hike",        unit:"km", pace:"kmh", notes:true, climb:true, nobest:true}];
 const ctype = k => CTYPES.find(t => t.k === k) || CTYPES[0];
 function parseTime(v){
   v = String(v || "").trim(); if (!v) return NaN;
@@ -1022,7 +1023,7 @@ function paceVal(c){ const t = ctype(c.type); if (!(c.dist > 0) || !(c.secs > 0)
   return t.pace === "km" ? c.secs / c.dist : t.pace === "500" ? c.secs / (c.dist / 500) : c.dist / (c.secs / 3600); }
 function paceStr(c){ const t = ctype(c.type), v = paceVal(c); if (!isFinite(v)) return "";
   return t.pace === "kmh" ? `${num(v)} km/h` : `${hms(v)} /${t.pace === "km" ? "km" : "500 m"}`; }
-const distStr = c => ctype(c.type).unit === "km" ? `${num(c.dist)} km` : `${Math.round(c.dist).toLocaleString("en-AU")} m`;
+const distStr = c => (ctype(c.type).unit === "km" ? `${num(c.dist)} km` : `${Math.round(c.dist).toLocaleString("en-AU")} m`) + (c.climb > 0 ? ` · ↑${Math.round(c.climb).toLocaleString("en-AU")} m` : "");
 function cardioForm(prefix, withDate){
   const t = ctype(store.get("ctype") || "run-out");
   return `<div class="cf">
@@ -1031,19 +1032,20 @@ function cardioForm(prefix, withDate){
       <div class="field"><label for="${prefix}-min">Time (min : sec)</label><div class="tpair"><input id="${prefix}-min" class="plain" type="number" inputmode="decimal" min="0" step="any" placeholder="25" aria-label="Minutes"><input id="${prefix}-sec" class="plain" type="number" inputmode="numeric" min="0" max="59" placeholder="30" aria-label="Seconds"></div></div>
       <div class="field"><label for="${prefix}-hr">Avg HR</label><input id="${prefix}-hr" class="plain" type="number" inputmode="numeric" placeholder="optional"></div></div>
     ${withDate ? `<div class="field"><label for="${prefix}-date">Date</label><input id="${prefix}-date" class="plain" type="date" value="${iso(new Date())}"></div>` : ""}
-    ${t.run ? `<div class="field"><label for="${prefix}-notes">Run notes</label><textarea id="${prefix}-notes" placeholder="How it felt, weather, terrain"></textarea></div>` : ""}
+    ${t.climb ? `<div class="field"><label for="${prefix}-climb">Elevation gain (m)</label><input id="${prefix}-climb" class="plain" type="number" inputmode="numeric" min="0" placeholder="optional, e.g. 650"></div>` : ""}
+    ${t.run || t.notes ? `<div class="field"><label for="${prefix}-notes">${t.run ? "Run" : t.label} notes</label><textarea id="${prefix}-notes" placeholder="${t.k === "hike" ? "Where, pack weight, how it felt" : "How it felt, weather, terrain"}"></textarea></div>` : ""}
     <div id="${prefix}-msg" class="lf-msg" role="status"></div>
   </div>`;
 }
 function readCardio(prefix){
   const g = id => document.getElementById(prefix + "-" + id);
-  const type = g("type").value, t = ctype(type), dist = parseFloat(String(g("dist").value).replace(",", ".")), mn = parseFloat(String(g("min").value).replace(",", ".")) || 0, sc = parseFloat(g("sec").value) || 0, secs = Math.round(mn * 60 + sc), hr = parseInt(g("hr").value, 10);
+  const type = g("type").value, t = ctype(type), dist = parseFloat(String(g("dist").value).replace(",", ".")), mn = parseFloat(String(g("min").value).replace(",", ".")) || 0, sc = parseFloat(g("sec").value) || 0, secs = Math.round(mn * 60 + sc), hr = parseInt(g("hr").value, 10), climb = g("climb") ? parseFloat(g("climb").value) : NaN;
   const m = g("msg");
   const fail = x => { m.textContent = x; m.classList.add("err"); return null; };
   if (!(dist > 0)) return fail(`Enter the distance in ${t.unit}.`);
   if (!(secs > 0)) return fail("Enter the time in minutes and seconds, for example 25 and 30.");
   if (sc >= 60) return fail("Seconds must be under 60.");
-  return {id: "c" + Date.now().toString(36) + Math.random().toString(36).slice(2,5), type, dist, secs, hr: hr > 0 ? hr : null, notes: t.run && g("notes") ? g("notes").value.trim() : "", date: g("date") ? g("date").value || iso(new Date()) : iso(new Date())};
+  return {id: "c" + Date.now().toString(36) + Math.random().toString(36).slice(2,5), type, dist, secs, hr: hr > 0 ? hr : null, ...(climb > 0 ? {climb: Math.round(climb)} : {}), notes: (t.run || t.notes) && g("notes") ? g("notes").value.trim() : "", date: g("date") ? g("date").value || iso(new Date()) : iso(new Date())};
 }
 
 const saveActive = () => active ? wr(AKEY, active) : (() => { try { localStorage.removeItem(AKEY); } catch(e) {} return true; })();
@@ -1718,18 +1720,18 @@ function renderCardio(){
     <div class="hint" style="margin-top:4px">Don't know it? Use 208 − 0.7 × your age as a starting estimate.</div></div></section>`;
   const cards = CTYPES.filter(t => clog.some(c => c.type === t.k)).map(t => {
     const xs = clog.filter(c => c.type === t.k).sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : 0), last = xs[xs.length-1];
-    const best = xs.filter(c => isFinite(paceVal(c))).reduce((a, c) => !a ? c : (t.pace === "kmh" ? paceVal(c) > paceVal(a) : paceVal(c) < paceVal(a)) ? c : a, null);
+    const best = t.nobest ? null : xs.filter(c => isFinite(paceVal(c))).reduce((a, c) => !a ? c : (t.pace === "kmh" ? paceVal(c) > paceVal(a) : paceVal(c) < paceVal(a)) ? c : a, null);
     const open = copen === t.k;
     let body = "";
     if (open) {
       const m = cmetric[t.k] || "pace", cut = RANGES[range] ? iso(new Date(Date.now() - RANGES[range] * 864e5)) : "0000";
-      const M = {pace:{l:"Pace", f:paceVal, fmt: v => t.pace === "kmh" ? num(v) : hms(v), inv: t.pace !== "kmh"}, dist:{l:"Distance", f:c => c.dist, fmt: v => t.unit === "km" ? v.toFixed(1) : Math.round(v)}, time:{l:"Time", f:c => c.secs, fmt: v => hms(v)}, hr:{l:"Avg HR", f:c => c.hr || NaN, fmt: v => Math.round(v)}};
+      const M = {pace:{l:"Pace", f:paceVal, fmt: v => t.pace === "kmh" ? num(v) : hms(v), inv: t.pace !== "kmh"}, dist:{l:"Distance", f:c => c.dist, fmt: v => t.unit === "km" ? v.toFixed(1) : Math.round(v)}, time:{l:"Time", f:c => c.secs, fmt: v => hms(v)}, ...(t.climb ? {climb:{l:"Climb", f:c => c.climb || NaN, fmt: v => Math.round(v)}} : {}), hr:{l:"Avg HR", f:c => c.hr || NaN, fmt: v => Math.round(v)}};
       const pts = xs.filter(c => c.date >= cut).map(c => ({d:c.date, v:M[m].f(c)})).filter(p => isFinite(p.v));
       let delta = "";
-      if (pts.length > 1) { const d = pts[pts.length-1].v - pts[0].v; if (m === "pace") { const better = M.pace.inv ? d < 0 : d > 0; delta = `<span class="delta ${Math.abs(d) < 0.5 ? "" : better ? "up" : "down"}">${t.pace === "kmh" ? (d >= 0 ? "+" : "") + num(d) + " km/h" : hms(Math.abs(d)) + (d < 0 ? " faster" : " slower")} over ${RLABEL[range]}</span>`; } }
+      if (pts.length > 1) { const d = pts[pts.length-1].v - pts[0].v; if (m === "pace" && !t.nobest) { const better = M.pace.inv ? d < 0 : d > 0; delta = `<span class="delta ${Math.abs(d) < 0.5 ? "" : better ? "up" : "down"}">${t.pace === "kmh" ? (d >= 0 ? "+" : "") + num(d) + " km/h" : hms(Math.abs(d)) + (d < 0 ? " faster" : " slower")} over ${RLABEL[range]}</span>`; } }
       body = `<div class="seg">${Object.entries(M).map(([k, o]) => `<button class="chip" data-act="cmetric" data-t="${t.k}" data-v="${k}" aria-pressed="${k===m}">${o.l}</button>`).join("")}</div>
         <div class="seg">${Object.keys(RANGES).map(k => `<button class="chip" data-act="crange" data-v="${k}" aria-pressed="${k===range}">${k === "all" ? "All" : k.toUpperCase()}</button>`).join("")}</div>
-        ${pts.length ? `<div class="big"><b>${M[m].fmt(pts[pts.length-1].v)}</b><span class="meta">${m === "pace" ? (t.pace === "kmh" ? "km/h" : t.pace === "km" ? "/km" : "/500 m") : m === "dist" ? t.unit : m === "hr" ? "bpm" : ""}</span>${delta}</div>${chartSVG(pts, "", false, {invert: M[m].inv, fmt: M[m].fmt})}${M[m].inv ? `<div class="hint">Higher on the chart = faster.</div>` : ""}` : `<div class="note">No ${M[m].l.toLowerCase()} data in the last ${RLABEL[range]}.</div>`}
+        ${pts.length ? `<div class="big"><b>${M[m].fmt(pts[pts.length-1].v)}</b><span class="meta">${m === "pace" ? (t.pace === "kmh" ? "km/h" : t.pace === "km" ? "/km" : "/500 m") : m === "dist" ? t.unit : m === "climb" ? "m up" : m === "hr" ? "bpm" : ""}</span>${delta}</div>${chartSVG(pts, "", false, {invert: M[m].inv, fmt: M[m].fmt})}${M[m].inv ? `<div class="hint">Higher on the chart = faster.</div>` : ""}${t.k === "hike" && m === "pace" ? `<div class="hint">Hiking speed depends on the climb and terrain, so it isn't a fitness trend.</div>` : ""}` : `<div class="note">No ${M[m].l.toLowerCase()} data in the last ${RLABEL[range]}.</div>`}
         <div class="sess">${xs.slice().reverse().map(c => `<div><div class="qtop"><span class="d">${fmtD(c.date, true)}${c.sid ? " · in workout" : ""}</span><button class="linkbtn" data-act="cdel" data-id="${c.id}">Delete</button></div>
           <div style="font-variant-numeric:tabular-nums;margin-top:3px"><b>${distStr(c)}</b> · ${hms(c.secs)} · ${paceStr(c)}${c.hr ? ` · ${c.hr} bpm${zoneTag(c.hr)}` : ""}</div>${c.notes ? `<div class="cnote">${esc(c.notes)}</div>` : ""}</div>`).join("")}</div>`;
     }
@@ -1993,7 +1995,7 @@ function analyse(store, opts) {
   const cardio = Object.values(store.cardio).filter(c => c.d <= nowDate).sort((a, b) => a.d < b.d ? -1 : 1);
   const cardioTypes = {};
   for (const c of cardio) {
-    if (!c.di || !c.sec) continue;
+    if (!c.di || !c.sec || c.t === 'hike') continue; // hikes count as conditioning, but their speed isn't a fitness trend
     const km = c.t.startsWith('run') || c.t === 'bike' || c.di < 100; // run/bike distances in km
     const pace = km ? c.sec / c.di : c.sec / (c.di / 500); // s/km or s/500m
     (cardioTypes[c.t] = cardioTypes[c.t] || []).push({d: c.d, pace, dist: c.di, sec: c.sec, unit: km ? '/km' : '/500m'});
@@ -2201,7 +2203,7 @@ function buildFeedback(A, prev, graded) {
   if (prev && prev.scores) delta = A.scores.overall - prev.scores.overall;
   return {headline, wins: wins.slice(0, 7), misses: misses.slice(0, 7), workons, delta, goals};
 }
-function cardioName(t) { return ({row: 'Row', ski: 'SkiErg', 'run-in': 'Indoor run', 'run-out': 'Outdoor run', run: 'Run', bike: 'Bike'})[t] || t; }
+function cardioName(t) { return ({row: 'Row', ski: 'SkiErg', 'run-in': 'Indoor run', 'run-out': 'Outdoor run', run: 'Run', bike: 'Bike', hike: 'Hike'})[t] || t; }
 
 // ---- one full update ----
 function runUpdate(store, exp, prevReport, settings) {
