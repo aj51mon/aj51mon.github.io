@@ -2533,6 +2533,13 @@ if (!FRIENDS && !store.get("gl-mig-4")) {
 }
 /* 16 Nov 2026: cable-stack pulldown wrongly marked per hand (the per-hand tick carried over from the plate-loaded sets);
    14 Nov 2026: single-arm cable curls logged under the two-arm name. */
+if (!FRIENDS && !store.get("gl-mig-7")) {
+  try {
+    if (!clog.some(c => c.date === "2026-12-05" && c.type.startsWith("run") && Math.abs(c.dist - 10.02) < 0.1))
+      clog.push({id: "crun20261205", type: "run-out", dist: 10.02, secs: 3795, hr: 160, notes: "5 km steady with Bianca (35:48, HR 121-157), then 5 km solo faster (27:27, HR 168-190). 3rd fastest 10K on Strava.", date: "2026-12-05"});
+    wr(CKEY, clog); store.set("gl-mig-7", "1");
+  } catch(e) {}
+}
 if (!FRIENDS && !store.get("gl-mig-6")) {
   try {
     [["2026-11-29", 4, 569, "Toolbrunup Peak"], ["2026-11-30", 6.8, 741, "Bluff Knoll"], ["2026-12-01", 3.5, 379, "Mt Trio"]].forEach(([d, km, up, nm], k) => {
