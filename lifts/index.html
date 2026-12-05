@@ -1084,7 +1084,7 @@ function lastTop(ex){
   const l = ss[ss.length-1]; const b = l.sets.reduce((a, x) => (x.kg || 0) > (a.kg || 0) || ((x.kg || 0) === (a.kg || 0) && x.reps > a.reps) ? x : a);
   return {d:l.d, kg:b.kg, reps:b.reps, bw:b.bw};
 }
-const allPlans = () => DATA.workouts.map(w => ({id:w.id, name:w.name, custom:false, items:w.items.map(i => ({ex:i.ex, sets:i.sets, reps:i.reps}))}))
+const allPlans = () => DATA.workouts.map(w => ({id:w.id, name:w.name, custom:false, ...(w.cardio ? {cardio: w.cardio} : {}), items:w.items.map(i => ({ex:i.ex, sets:i.sets, reps:i.reps}))}))
   .concat(plans.map(p => ({...p, custom:true})));
 const nextPlanId = () => { let n = 1; const used = new Set(plans.map(p => p.id)); while (used.has("C" + String(n).padStart(2,"0"))) n++; return "C" + String(n).padStart(2,"0"); };
 const fmtSet = x => x.carry ? `${num(x.kg)} kg × ${Math.round(x.dist || 0)} m` : x.bw ? `${x.reps} reps` : `${num(x.kg)} × ${x.reps}`;
@@ -1177,9 +1177,10 @@ function weekStatus(){
   for (let k = 0; k < 7; k++) { const d = new Date(m); d.setDate(d.getDate() + k); const ds = iso(d); if (ds > today) break;
     const p = dayPlan(d); if (!p || seen.has(p.id)) continue; seen.add(p.id);
     if (p.created && iso(new Date(p.created)) > ds && ds !== today) continue; /* plan didn't exist yet that day */
+    if (p.cardio && !p.items.length) { if (clog.some(c => c.date >= ds && c.date <= today)) continue; } /* cardio-only day: done once cardio is logged that day or later in the week */
     if (!done.has(p.id)) pending.push({p, d: ds, day: DAYS[d.getDay()]}); }
   /* lifting days first; easy cardio/core days can slot in anywhere */
-  pending.sort((a, b) => (/aerobic|conditioning|cardio/i.test(a.p.name) ? 1 : 0) - (/aerobic|conditioning|cardio/i.test(b.p.name) ? 1 : 0));
+  pending.sort((a, b) => (/aerobic|conditioning|cardio|easy run/i.test(a.p.name) ? 1 : 0) - (/aerobic|conditioning|cardio|easy run/i.test(b.p.name) ? 1 : 0));
   return {pending, done};
 }
 function todayCard(){
@@ -1187,6 +1188,10 @@ function todayCard(){
   const today = iso(new Date()), WS = weekStatus(), first = WS.pending[0] || null;
   if (!first) {
     const tp = dayPlan(), doneT = tp && wsess.filter(r => r.date === today && r.wid === tp.id).sort((a, b) => b.start - a.start)[0];
+    const doneC = tp && tp.cardio && !tp.items.length && clog.filter(c => c.date === today).pop();
+    if (doneC) { const n = nextDayPlan(); return `<section class="card sesscard" style="gap:8px"><span class="wid" style="justify-self:start">${esc(tp.id)}</span><h2>Done for today</h2>
+        <div class="hint">${esc(ctype(doneC.type).label)}: ${joinDot(distStr(doneC), tStr(doneC))}${doneC.hr ? ` · avg HR ${doneC.hr}${doneC.hr > 150 ? " (above the easy cap)" : ""}` : ""}</div>
+        ${n ? `<div class="hint">Next: <b style="color:var(--ink)">${esc(n.p.name)}</b> on ${DAYS[n.d.getDay()]}.</div>` : ""}</section>`; }
     if (doneT) { const S = summarize(doneT.items), n = nextDayPlan();
       return `<section class="card sesscard" style="gap:8px"><span class="wid" style="justify-self:start">${esc(tp.id)}</span><h2>Done for today</h2>
         <div class="hint">${esc(tp.name)} · ${num(S.vol)} kg · ${S.sets} working sets · ${mins(doneT.end - doneT.start)} min</div>
@@ -1200,6 +1205,14 @@ function todayCard(){
       <div class="hint">Recover. An easy 30–45 min walk, ride or swim is fine, nothing hard.${n ? ` Next: <b style="color:var(--ink)">${esc(n.p.name)}</b> on ${DAYS[n.d.getDay()]}.` : ""}</div></section>`;
   }
   const c = cueFor(p.name), todayCue = c ? Object.entries(c).find(([k]) => /today/i.test(k)) : null;
+  if (p.cardio && !p.items.length) return `<section class="card sesscard" style="gap:6px">
+    <div class="wh"><div><span class="wid">${isToday ? "Today" : "Catch-up"} · ${esc(p.id)}</span><h2 style="margin-top:6px">${esc(p.name.replace(/^\w+:\s*/, ""))}</h2>
+      ${isToday ? "" : `<div class="hint" style="color:var(--ink)">${esc(first.day)}'s run hasn't been logged yet.</div>`}
+      <div class="meta">Cardio · 30–45 min</div></div></div>
+    ${todayCue ? `<div class="note" style="margin-top:4px">${todayCue[1].map(esc).join(" ")}</div>` : ""}
+    <button class="primary startbtn" data-act="gocardio" data-t="${esc(p.cardio)}">Log the run</button>
+    ${WS.pending.length > 1 ? `<div class="hint" style="margin-top:6px">Also still to do this week:</div><div class="planchips">${WS.pending.slice(1).map(x => `<button class="chip" data-act="start" data-pid="${esc(x.p.id)}">${esc(x.p.name)}</button>`).join("")}</div>` : ""}
+  </section>`;
   let mins_ = 0;
   const rows = p.items.map((it, i) => {
     const t = targetFor(p, i), ns = (range2(it.sets) || [3])[0], wu = warmups(it.ex, t.kg), L = libEx(it.ex);
@@ -1526,7 +1539,8 @@ function sessClick(e){
   const act = b.dataset.act, i = +b.dataset.i;
   const arm = (label) => { if (b.hasAttribute("data-armed")) return true; b.setAttribute("data-armed", ""); const o = b.textContent; b.textContent = label; setTimeout(() => { if (b.isConnected) { b.removeAttribute("data-armed"); b.textContent = o; } }, 3000); return false; };
   const smsg = t => { const m = document.getElementById("smsg"); if (m) { m.textContent = t; m.classList.add("err"); } };
-  if (act === "start") startWorkout(b.dataset.pid);
+  if (act === "gocardio") { store.set("ctype", b.dataset.t || "run-out"); setTab("cardio"); scrollTo(0, 0); return; }
+  if (act === "start") { const P = allPlans().find(x => x.id === b.dataset.pid); if (P && P.cardio && !P.items.length) { store.set("ctype", P.cardio); setTab("cardio"); scrollTo(0, 0); return; } startWorkout(b.dataset.pid); }
   else if (act === "sset") {
     const it = active.items[i], kg = parseFloat(document.getElementById("sk-" + i).value), reps = parseInt(document.getElementById("sr-" + i).value, 10);
     if (!(reps >= 1)) return smsg(it.carry ? `Enter the distance in metres for ${it.ex}.` : `Enter reps for ${it.ex}.`);

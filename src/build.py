@@ -106,6 +106,7 @@ for wid, wname, prim, sec, items in PROGRAM:
         idx_r.append([wid, wname, prim, sec, k+1, ex, sets, reps])
 
 build(lib, lib_h, lib_r, [28,16,22,44,7,18,12,36,12], "ExerciseLibrary")
+idx_r.append(["W009","Saturday: Easy Run","Conditioning","Aerobic base",1,"Easy run (log in Cardio)","1","30-45 min, HR under ~150"])
 build(idx, idx_h, idx_r, [11,24,16,20,5,28,7,18], "WorkoutIndex")
 for row in idx.iter_rows(min_row=2):
     row[4].alignment = Alignment(horizontal="center", vertical="top")
@@ -163,30 +164,32 @@ ub = [
 ]
 cc_r += [["Full Upper Body", sec, i+1, cue] for i,(sec,cue) in enumerate(ub)]
 WEEK = [
- ("1. The week","Mon upper strength, Tue lower strength + power, Wed aerobic + core, Thu upper volume, Fri lower power + size. Sat/Sun rest or an easy walk, ride or swim."),
+ ("1. The week","Mon upper strength, Tue lower strength + power, Wed aerobic + core, Thu upper volume, Fri lower power + size, Sat easy run. Sunday rest or an easy walk."),
  ("1. The week","Bench twice (heavy Mon, volume Thu), legs twice, hamstrings twice, about 10 direct arm sets a week."),
  ("2. Progression","Loads in each plan come from your logged sets. When every set hits the top of the rep range, add 2.5 kg (1-2 kg per hand on dumbbells)."),
  ("2. Progression","Miss the reps two sessions running? Drop 5% and build back."),
  ("2. Progression","Every 5th week: same exercises, about half the sets, to recover."),
  ("2. Progression","Re-test bench and squat singles after 4 weeks, not before."),
  ("3. Order","Jumps and cleans first while fresh, then the heavy lift, then accessories. Rest timer: 2-3 min on main lifts, 60-90 s on isolations."),
- ("4. Cardio","Wednesday: 35-40 min easy (bike, row or run) at a pace you could talk through. Log heart rate."),
- ("4. Cardio","Friday: 20-30 min easy after lifting, or on the weekend. Keep your row/ski time trials to one a week, on Monday."),
+ ("4. Cardio","Wednesday: 20-30 min easy (bike, row or run) at a pace you could talk through. Log heart rate."),
+ ("4. Cardio","Saturday: 30-45 min easy run. Heart rate under about 150 the whole way; full sentences. A run with a fast second half is a hard session, not an easy one."),
+ ("4. Cardio","Friday: optional 10-15 min easy after lifting. Keep your row/ski time trials to one a week, on Monday."),
  ("5. Elbow","If squatting with the bar hurts the elbow, swap Back Squat for Belt Squat or Safety Bar Squat that day. Wide, thumbless grip otherwise."),
  ("6. Tracking","Start each day from its plan so sessions compare week to week. Weigh in 3-4 mornings a week."),
 ]
 TODAY = {
  "Monday: Upper Strength": "Heavy bench day. Quality reps, full rest (2-3 min) on bench, pulldown and press. Finish with your 2 km row time trial if you have energy.",
  "Tuesday: Lower Strength + Power": "Jump fresh, then squat. RDL is new: find a weight that leaves 2 reps in the tank. If the elbow complains, belt squat instead of back squat.",
- "Wednesday: Aerobic Base + Core": "Easy day. 35-40 min of cardio at a pace you could talk through (tap + Add cardio), then the core circuit. Nothing should feel hard.",
+ "Wednesday: Aerobic Base + Core": "Easy day. 20-30 min of cardio at a pace you could talk through (tap + Add cardio), then the core circuit. Nothing should feel hard.",
  "Thursday: Upper Volume": "Volume day. Steady reps, 60-90 s rest on the accessories. Curls: chase 3 x 12 before going heavier.",
- "Friday: Lower Power + Hypertrophy": "Cleans first, fast and crisp: end the set if the bar slows. Then legs. Finish with 20-30 min easy cardio.",
+ "Friday: Lower Power + Hypertrophy": "Cleans first, fast and crisp: end the set if the bar slows. Then legs. Optional: 10-15 min easy cardio to finish.",
+ "Saturday: Easy Run": "30-45 min easy run. Keep heart rate under about 150 the whole way: if you can't talk in full sentences, slow down or walk. Log it in Cardio with your average HR.",
 }
 cc_r += [[nm, "0. Today", 1, txt] for nm, txt in TODAY.items()]
 cc_r += [["Monday: Upper Strength", sec, i+1, cue] for i,(sec,cue) in enumerate(WEEK)]
 for nm in ["Tuesday: Lower Strength + Power","Wednesday: Aerobic Base + Core","Thursday: Upper Volume","Friday: Lower Power + Hypertrophy"]:
     cc_r.append([nm, "1. Programme", 1, "Part of your Monday-Friday programme. Full rules are under Monday: Upper Strength → Guidelines."])
-WED_EXTRA = [("2. Today","Do 35-40 min of easy cardio first or after the core work: tap + Add cardio in the workout and log it there."),("2. Today","Easy means nose-breathing or full sentences. If you've set your max HR, aim for Zone 2.")]
+WED_EXTRA = [("2. Today","Do 20-30 min of easy cardio first or after the core work: tap + Add cardio in the workout and log it there."),("2. Today","Easy means nose-breathing or full sentences. If you've set your max HR, aim for Zone 2.")]
 cc_r += [["Wednesday: Aerobic Base + Core", s2, i+2, c2] for i,(s2,c2) in enumerate(WED_EXTRA)]
 build(cc, ["Movement","Section","#","Cue"], cc_r, [18,30,5,70], "CoachingCues")
 for row in cc.iter_rows(min_row=2):
@@ -197,8 +200,10 @@ wb.save("Workout_Exercise_Library.xlsx")
 import json
 wk = {}
 for r in idx_r:
+    if r[0] == "W009": continue  # cardio-only day: added below with no lift items
     w = wk.setdefault(r[0], {"id":r[0],"name":r[1],"primary":r[2],"secondary":r[3],"items":[]})
     w["items"].append({"n":r[4],"ex":r[5],"sets":"" if r[6] in (None,"") else str(r[6]),"reps":r[7]})
+wk["W009"] = {"id":"W009","name":"Saturday: Easy Run","primary":"Conditioning","secondary":"Aerobic base","items":[],"cardio":"run-out"}
 data = {
  "exercises":[dict(zip(["name","body","secondary","tags","sets","reps","equipment","notes","workout"],[("" if v is None else str(v)) for v in r])) for r in lib_r],
  "workouts":list(wk.values()),
