@@ -1220,10 +1220,12 @@ function targetFor(p, i){
   if (lo && atTop.some(x => x.reps < lo)) return {kg: top, reps: lo, why: "repeat the weight, build the reps"};
   return {kg: top, reps: hi || lo, why: "same weight, aim for one more rep"};
 }
-function warmups(ex, kg){
+/* Warm-up ramp. Heavy low-rep work (5 reps or fewer) gets an extra step, so the last warm-up is ~90% and the jump to the first working set is ~10%.
+   Sets of 6+ reps start lighter relative to your max, so ~85% is close enough. Under 70 kg the 80% step is skipped (too many sets for a light lift). Steps closer than 5 kg to the one before are dropped. */
+function warmups(ex, kg, reps){
   if (!kg || kg < 40 || !isBarbellMain(ex)) return [];
-  const out = [{kg: 20, reps: 8}];
-  [[0.5, 5], [0.7, 3], [0.85, 1]].forEach(([f, r]) => { const w = roundTo(kg * f, 2.5); if (w > out[out.length-1].kg && w < kg) out.push({kg: w, reps: r}); });
+  const out = [{kg: 20, reps: 8}], steps = reps && reps >= 6 ? [[0.5, 5], [0.7, 3], [0.85, 1]] : kg < 70 ? [[0.55, 5], [0.75, 3], [0.9, 1]] : [[0.5, 5], [0.7, 3], [0.8, 2], [0.9, 1]];
+  steps.forEach(([f, r]) => { const w = roundTo(kg * f, 2.5); if (w >= out[out.length-1].kg + 5 && w <= kg - 5) out.push({kg: w, reps: r}); });
   return out;
 }
 function weekStatus(){
@@ -1270,7 +1272,7 @@ function todayCard(){
   </section>`;
   let mins_ = 0;
   const rows = p.items.map((it, i) => {
-    const t = targetFor(p, i), ns = (range2(it.sets) || [3])[0], wu = warmups(it.ex, t.kg), L = libEx(it.ex);
+    const t = targetFor(p, i), ns = (range2(it.sets) || [3])[0], wu = warmups(it.ex, t.kg, t.reps), L = libEx(it.ex);
     mins_ += ns * (restFor({ex: it.ex, bw: defaultBW(it.ex)}) / 60 + 1) + wu.length * 1.5;
     const repsTxt = String(it.reps).replace(/\s*@.*$/, "");
     return `<li><span class="n">${i+1}</span><span class="x">${esc(it.ex)}<div class="hint" style="font-weight:400">${wu.length ? `Warm up ${wu.map(w => `${num(w.kg)}×${w.reps}`).join(", ")}. ` : ""}${t.why ? esc(t.why[0].toUpperCase() + t.why.slice(1)) + "." : ""}</div></span>
@@ -1292,7 +1294,7 @@ function startWorkout(pid){
   liftView = "train"; store.set("gl-liftview", "train");
   active = {id: "s" + Date.now().toString(36), name: p ? p.name : "Workout", wid: p ? p.id : null, start: Date.now(), items: p ? p.items.map((i, k) => {
     const it = mkItem(i.ex, {sets:i.sets, reps:i.reps}), t = targetFor(p, k), ns = (range2(i.sets) || [3])[0];
-    if (t.kg || t.reps) it.queue = [...warmups(i.ex, t.kg).map(w => ({...w, wu: true})), ...Array.from({length: ns}, () => ({kg: t.kg, reps: t.reps}))];
+    if (t.kg || t.reps) it.queue = [...warmups(i.ex, t.kg, t.reps).map(w => ({...w, wu: true})), ...Array.from({length: ns}, () => ({kg: t.kg, reps: t.reps}))];
     it.why = t.why; return it; }) : [], cardio: []};
   saveActive(); viewSid = null; builder = null; setTab("lifts"); scrollTo(0, 0);
 }
