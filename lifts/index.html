@@ -1213,7 +1213,7 @@ function targetFor(p, i){
   if (W.some(x => x.carry)) return hi && atTop.length >= ns && atTop.every(x => (x.dist || 0) >= hi) ? {kg: top + 2.5, reps: lo, why: `all sets covered ${hi} m last time`} : {kg: top, reps: hi, why: "same weight, cover the full distance"};
   const tR = Math.max(-1, ...W.map(x => x.rpe == null ? -1 : +x.rpe)), rTxt = tR >= 0 ? ` at RPE ${tR}` : "";
   if (hi && atTop.length >= ns && atTop.every(x => x.reps >= hi)) {
-    if (tR >= 10) return {kg: top, reps: hi, why: `all sets hit ${hi}+ but the top set was a max (RPE 10): same weight, make it look easy`};
+    if (tR >= 10 || (tR >= 9.5 && isBarbellMain(it.ex))) return {kg: top, reps: hi, why: `all sets hit ${hi}+ but at RPE ${tR}: same weight, aim for RPE 8.5–9 before adding load`};
     if (tR >= 0 && tR <= 7) return {kg: top + 5, reps: lo, why: `all ${atTop.length} sets hit ${hi}+ at only RPE ${tR}: bigger jump`};
     return {kg: top + 2.5, reps: lo, why: `all ${atTop.length} sets hit ${hi}+ last time${rTxt}`};
   }
@@ -1353,7 +1353,10 @@ function buildQuality(a, done, date, exSid){
     const score = sets => bw ? working(sets).reduce((s2, x) => s2 + x.reps, 0) : Math.max(...sets.filter(x => !x.bw && x.kg).map(e1));
     const today = score(it.sets), hist = days.map(d => score(byDay[d])).filter(isFinite);
     const vol = WS.reduce((s2, x) => s2 + vOf(x), 0);
-    const lastVol = days.length ? working(byDay[days[days.length-1]]).reduce((s2, x) => s2 + vOf(x), 0) : null;
+    /* volume only compares with the last session of the same plan: a 4×4 day always has less volume than an 8-rep day */
+    const wid = a && a.wid, sw = {}; if (wid) wsess.forEach(r => { sw[r.id] = r.wid; });
+    const vDays = wid ? days.filter(d => byDay[d].some(l => sw[l.sid] === wid)) : days;
+    const lastVol = vDays.length ? working(byDay[vDays[vDays.length-1]].filter(l => !wid || sw[l.sid] === wid)).reduce((s2, x) => s2 + vOf(x), 0) : null;
     let label = "First time logged", cls = "", delta = "";
     const priorKg = prior.filter(l => !l.bw && l.kg).map(l => l.kg), todayKg = Math.max(0, ...it.sets.filter(x => !x.bw && x.kg).map(x => x.kg));
     const heaviest = !bw && priorKg.length && todayKg > Math.max(...priorKg);
@@ -1392,7 +1395,7 @@ function buildQuality(a, done, date, exSid){
       const per = dur / it.sets.length / 60000;
       if (per > 5) { notes.push(`about ${Math.round(per)} min per set`); ideas.push(`${it.ex}: about ${Math.round(per)} min per set. Unless these are heavy triples, 2–3 min rest keeps the session moving.`); }
     }
-    if (lastVol && vol < lastVol * 0.85 && !bw) ideas.push(`${it.ex}: volume ${Math.round((1 - vol / lastVol) * 100)}% lower than last time.`);
+    if (lastVol && vol < lastVol * 0.85 && !bw) ideas.push(`${it.ex}: volume ${Math.round((1 - vol / lastVol) * 100)}% lower than last time${wid ? " on this plan" : ""}.`);
     exs.push({ex: it.ex, label, cls, delta, notes, vol, dur});
   });
   if (a.wid || a.name !== "Workout") {
