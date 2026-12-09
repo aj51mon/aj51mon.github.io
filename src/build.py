@@ -93,7 +93,7 @@ PROGRAM = [
   ("Belt Squat","3","8-10 @ 130 kg","Legs","Quadriceps, Glutes","Strength, Hypertrophy, Bilateral, Legs / Lower Body","Belt squat machine","Heavy quad work without loading the elbow"),
   ("Bulgarian Split Squat","3","8 per leg","Legs","Quadriceps, Glutes","Hypertrophy, Unilateral, Balance / Stability, Legs / Lower Body","Dumbbells","New. Start with bodyweight or light dumbbells"),
   ("Seated Leg Curl","3","10-12","Legs","Hamstrings","Hypertrophy, Legs / Lower Body","Machine","New"),
-  ("Leg extensions","3","12 @ 55 kg","Legs","Quadriceps","Hypertrophy, Legs / Lower Body","Machine","Last best 63 x 10"),
+  ("Leg extensions","3","12 @ 70 kg","Legs","Quadriceps","Hypertrophy, Legs / Lower Body","Machine","9 Dec: 70 x 12 x 3 @8. Add 2.5-5 kg when all sets reach 12 at RPE 8"),
  ]),
 ]
 names = [r[0] for r in lib_r]
