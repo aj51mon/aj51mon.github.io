@@ -67,11 +67,11 @@ PROGRAM = [
   ("Face Pull","3","12-15","Shoulders","Rear deltoids, Upper back","Pull, Hypertrophy, Rehab / Prehab, Upper Body","Cable, rope","Light. Shoulder and elbow health"),
  ]),
  ("W005","Tuesday: Lower Strength + Power","Strength","Power / Explosiveness, Legs / Lower Body",[
-  ("Box Jump","3","3","Legs","Glutes, Calves","Plyometrics, Power / Explosiveness, Bilateral, Legs / Lower Body","Plyo box","First, fresh. Full rest. Step down, don't jump down"),
-  ("Back Squat","3","5 @ 102.5 kg","Legs","Quadriceps, Glutes","Strength, Bilateral, Legs / Lower Body","Barbell, rack","Add 2.5 kg per session while reps stay clean. Elbow sore? Swap to Belt Squat or Safety Bar Squat"),
-  ("Romanian Deadlift","3","6-8 @ 60 kg","Legs","Hamstrings, Glutes, Lower back","Strength, Pull, Bilateral, Legs / Lower Body","Barbell","New. Hips back, bar close, lower to mid-shin"),
-  ("Belt Squat","2","10 @ 120 kg","Legs","Quadriceps, Glutes","Hypertrophy, Bilateral, Legs / Lower Body","Belt squat machine","Elbow-free quad volume. Last best 130 x 10"),
-  ("Lying Leg Curl","3","10-12","Legs","Hamstrings","Hypertrophy, Legs / Lower Body","Machine","New. Pick a weight that leaves 1-2 reps in reserve"),
+  ("Box Jump","3","3","Legs","Glutes, Calves","Plyometrics, Power / Explosiveness, Bilateral, Legs / Lower Body","Plyo box","First, fresh. Full rest. Keep to 3 reps: every rep a best-effort jump. Step down, don't jump down"),
+  ("Back Squat","3","5 @ 115 kg","Legs","Quadriceps, Glutes","Strength, Bilateral, Legs / Lower Body","Barbell, rack","9 Dec: 112.5 x 5 x 3 @8. Add 2.5 kg per session while all sets stay RPE 8 or less. Elbow sore? Swap to Belt Squat or Safety Bar Squat"),
+  ("Romanian Deadlift","3","6-8 @ 72.5 kg","Legs","Hamstrings, Glutes, Lower back","Strength, Pull, Bilateral, Legs / Lower Body","Barbell","9 Dec: 72.5 x 8 x 3 @8. Add 2.5 kg when all 3 sets reach 8 at RPE 8. Hips back, bar close, lower to mid-shin. Tag ramp-up sets as W"),
+  ("Belt Squat","2","10 @ 152.5 kg","Legs","Quadriceps, Glutes","Hypertrophy, Bilateral, Legs / Lower Body","Belt squat machine","Elbow-free quad volume. 9 Dec: 152.5 x 10 x 2 @9, @8. Hold this weight next session"),
+  ("Lying Leg Curl","3","10-12 @ 45 kg","Legs","Hamstrings","Hypertrophy, Legs / Lower Body","Machine","9 Dec: 45 x 10 x 3 @8.5-9. Stay at 45 kg until all sets reach 12"),
   ("Standing Calf Raise","3","12-15","Calves","","Hypertrophy, Legs / Lower Body","Machine","Pause at the bottom"),
  ]),
  ("W006","Wednesday: Aerobic Base + Core","Conditioning","Mobility, Full Body",[

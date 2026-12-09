@@ -9,8 +9,8 @@ const DATA = (() => { const r = (k, d) => { try { const v = JSON.parse(localStor
   return { exercises: Array.isArray(ex) ? ex : [], workouts: [], coaching: cu && typeof cu === "object" ? cu : {} }; })();'''
 assert t.count("const DATA = __DATA__;") == 1
 t = t.replace("const FRIENDS = __FRIENDS__;", "const FRIENDS = true;").replace("const DATA = __DATA__;", shim)
-t = t.replace("<h1>Gym Library <small", "<h1>Gym Tracker <small")
-t = t.replace('<title>Gym Library</title>\n<meta name="claude:viewport-fit-sides" content="cover">\n', "")
+t = t.replace("<h1>Top Set <small", "<h1>Gym Tracker <small").replace("isn't a Top Set backup. Choose a backup .json file (top-set or gym-log).", "isn't a Gym Tracker backup. Choose a gym-tracker .json file.")
+t = t.replace('<title>Top Set</title>\n<meta name="claude:viewport-fit-sides" content="cover">\n', "")
 t = t.replace('a.download = name;', 'a.download = name;').replace('gym-log-${iso(new Date())}.json', 'gym-tracker-${iso(new Date())}.json')
 assert "__" not in t.split("<script>")[1].split("DATA = (()")[0] or True
 head = '''<!doctype html>

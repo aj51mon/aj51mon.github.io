@@ -1,18 +1,18 @@
 import json, re
 from PIL import Image, ImageDraw
 body = open("gym-library.html").read()
-title_meta = '<title>Gym Library</title>\n<meta name="claude:viewport-fit-sides" content="cover">\n'
+title_meta = '<title>Top Set</title>\n<meta name="claude:viewport-fit-sides" content="cover">\n'
 body = body.replace(title_meta, "")
 head = '''<!doctype html>
 <html lang="en"><head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Gym Library</title>
+<title>Top Set</title>
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon-180.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Gym Library">
+<meta name="apple-mobile-web-app-title" content="Top Set">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="theme-color" content="#EEF0EE" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#121514" media="(prefers-color-scheme: dark)">
@@ -20,7 +20,7 @@ head = '''<!doctype html>
 '''
 sw_reg = '<script>if("serviceWorker" in navigator){navigator.serviceWorker.register("sw.js").catch(()=>{});}</script>\n'
 open("pwa/index.html","w").write(head + body.replace("<div class=\"wrap\">", "</head><body>\n<div class=\"wrap\">",1) + sw_reg + "</body></html>\n")
-json.dump({"name":"Gym Library","short_name":"Gym Library","start_url":"./","scope":"./","display":"standalone",
+json.dump({"name":"Top Set","short_name":"Top Set","start_url":"./","scope":"./","display":"standalone",
   "background_color":"#121514","theme_color":"#121514",
   "icons":[{"src":"icon-192.png","sizes":"192x192","type":"image/png"},{"src":"icon-512.png","sizes":"512x512","type":"image/png"}]},
   open("pwa/manifest.json","w"), indent=1)

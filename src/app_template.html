@@ -1,4 +1,4 @@
-<title>Gym Library</title>
+<title>Top Set</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap">
@@ -302,7 +302,7 @@ mark{background:var(--accent-soft);color:inherit;border-radius:3px}
 <div id="restbar" class="restbar" hidden><div class="rb-l"><span class="hint" id="rb-ex">Rest</span><b id="rb-t">2:00</b></div><div class="rb-b"><button data-rb="-15">−15s</button><button data-rb="15">+15s</button><button data-rb="skip">Skip</button></div></div>
 <div class="wrap">
   <header>
-    <div class="top"><h1>Gym Library <small id="sub"></small></h1><button id="refresh" class="refresh" aria-label="Refresh">↻</button></div>
+    <div class="top"><h1>Top Set <small id="sub"></small></h1><button id="refresh" class="refresh" aria-label="Refresh">↻</button></div>
     <input id="q" type="search" placeholder="Search" autocomplete="off" aria-label="Search">
     <div class="tabs" role="tablist">
       <button role="tab" id="t-workouts" data-tab="workouts">Workouts</button>
@@ -576,9 +576,13 @@ $("#list").addEventListener("click", e => {
 });
 
 /* ---------- Lifts: logging + progress ---------- */
+/* Small settings kept with the backup so a reinstall restores them. Keys stay unchanged. */
+const SETTING_KEYS = ["gl-sex","gl-target","gl-maxhr","gl-coach-set-v1","gl-notdup","gl-liftview"];
+function settingsExport(){ const o = {}; SETTING_KEYS.forEach(k => { const v = store.get(k); if (v !== null && v !== "") o[k] = v; }); return o; }
+function settingsImport(o){ if (!o || typeof o !== "object") return; SETTING_KEYS.forEach(k => { if (typeof o[k] === "string" && (store.get(k) === null || store.get(k) === "")) store.set(k, o[k]); }); }
 async function doExport(){
-  const name = FRIENDS ? `gym-tracker-${iso(new Date())}.json` : `gym-log-${iso(new Date())}.json`;
-  const blob = new Blob([JSON.stringify({app:"gym-library", version:4, exported:new Date().toISOString(), log, bodyweight:bwlog, sessions:wsess, plans, exmap, cardio:clog, perhand:phmap, restmap, prior:prmap, setups:setupmap, coach: COACH.exportData(), lib: FRIENDS ? {exercises: DATA.exercises, coaching: DATA.coaching} : undefined}, null, 1)], {type:"application/json"});
+  const name = FRIENDS ? `gym-tracker-${iso(new Date())}.json` : `top-set-${iso(new Date())}.json`;
+  const blob = new Blob([JSON.stringify({app:"gym-library", version:4, exported:new Date().toISOString(), log, bodyweight:bwlog, sessions:wsess, plans, exmap, cardio:clog, perhand:phmap, restmap, prior:prmap, setups:setupmap, coach: COACH.exportData(), settings: settingsExport(), lib: FRIENDS ? {exercises: DATA.exercises, coaching: DATA.coaching} : undefined}, null, 1)], {type:"application/json"});
   let done = false;
   try { const f = new File([blob], name, {type:"application/json"}); if (navigator.canShare?.({files:[f]})) { await navigator.share({files:[f], title:name}); done = true; } } catch(err) { if (err?.name === "AbortError") return; }
   if (!done) { const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); }
@@ -972,10 +976,11 @@ $("#list").addEventListener("change", async e => {
     if (d.prior && typeof d.prior === "object") { prmap = {...d.prior, ...prmap}; savePrior(); }
     if (d.setups && typeof d.setups === "object") { setupmap = {...d.setups, ...setupmap}; wr("gl-setup-v1", setupmap); }
     if (Array.isArray(d.coach)) COACH.importData(d.coach);
+    settingsImport(d.settings);
     wr(SKEY, wsess); wr(PKEY, plans); wr(MKEY, exmap); wr(CKEY, clog); wr(HKEY, phmap);
     if (!saveLog() || !saveBW()) throw new Error("save");
     render(); const m2 = document.getElementById("bk-msg"); if (m2) m2.textContent = `Imported ${add.length} new sets and ${bwAdd.length} weigh-ins.`;
-  } catch(err) { if (m) { m.textContent = "That file isn't a Gym Library backup. Choose a gym-log .json file."; m.classList.add("err"); } }
+  } catch(err) { if (m) { m.textContent = "That file isn't a Top Set backup. Choose a backup .json file (top-set or gym-log)."; m.classList.add("err"); } }
 });
 
 /* ---------- Workouts in the app: sessions, plans ---------- */
