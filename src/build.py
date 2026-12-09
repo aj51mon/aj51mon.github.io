@@ -72,7 +72,7 @@ PROGRAM = [
   ("Romanian Deadlift","3","6-8 @ 72.5 kg","Legs","Hamstrings, Glutes, Lower back","Strength, Pull, Bilateral, Legs / Lower Body","Barbell","9 Dec: 72.5 x 8 x 3 @8. Add 2.5 kg when all 3 sets reach 8 at RPE 8. Hips back, bar close, lower to mid-shin. Tag ramp-up sets as W"),
   ("Belt Squat","2","10 @ 152.5 kg","Legs","Quadriceps, Glutes","Hypertrophy, Bilateral, Legs / Lower Body","Belt squat machine","Elbow-free quad volume. 9 Dec: 152.5 x 10 x 2 @9, @8. Hold this weight next session"),
   ("Lying Leg Curl","3","10-12 @ 45 kg","Legs","Hamstrings","Hypertrophy, Legs / Lower Body","Machine","9 Dec: 45 x 10 x 3 @8.5-9. Stay at 45 kg until all sets reach 12"),
-  ("Standing Calf Raise","3","12-15","Calves","","Hypertrophy, Legs / Lower Body","Machine","Pause at the bottom"),
+  ("Leg extensions","2","12 @ 70 kg","Legs","Quadriceps","Hypertrophy, Legs / Lower Body","Machine","Last on the day. 9 Dec: 70 x 12 x 3 @8. 2 sets is enough after squats and belt squats. Add 2.5-5 kg when both sets reach 12 at RPE 8"),
  ]),
  ("W006","Wednesday: Aerobic Base + Core","Conditioning","Mobility, Full Body",[
   ("Weighted Crunch","3","8-10 @ 40 kg","Core","Abdominals","Strength, Hypertrophy","Cable or machine","Last best 43 x 9"),
