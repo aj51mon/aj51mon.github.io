@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Technique</title>
+<link rel="manifest" href="../manifest.json">
+<link rel="apple-touch-icon" href="../icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#EEF0EE" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#121514" media="(prefers-color-scheme: dark)">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap">
+<style>
+/* Olympic lift technique manual. Same theme tokens as the main app (src/app_template.html). */
+:root{--bg:#EEF0EE;--surface:#FFFFFF;--ink:#171A19;--muted:#5E6663;--line:#D5DAD7;--accent:#B57F00;--accent-ink:#171A19;--chip:#E3E7E4;--blue:#1d5fd1;--red:#d81f27;--plat:#2a2e2c;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#121514;--surface:#1B1F1E;--ink:#ECEFED;--muted:#9AA39F;--line:#2C3230;--accent:#F2B92B;--accent-ink:#121514;--chip:#262B29;--blue:#5b93ff;--red:#ff5a5f;--plat:#3a403d;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#121514;--surface:#1B1F1E;--ink:#ECEFED;--muted:#9AA39F;--line:#2C3230;--accent:#F2B92B;--accent-ink:#121514;--chip:#262B29;--blue:#5b93ff;--red:#ff5a5f;--plat:#3a403d;color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 "Barlow",system-ui,-apple-system,sans-serif;overflow-x:clip;padding-bottom:env(safe-area-inset-bottom,0px)}
+h1,h2,h3{font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-weight:700;line-height:1.05;margin:0;text-wrap:balance}
+button{font:inherit;color:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.top{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:calc(env(safe-area-inset-top,0px) + 12px) max(4vw,14px) 10px;display:grid;gap:10px}
+.trow{display:flex;align-items:center;gap:10px}
+.back{display:inline-flex;align-items:center;min-height:40px;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);text-decoration:none;font-weight:600;font-size:15px;white-space:nowrap}
+.top h1{font-size:28px;text-transform:uppercase;letter-spacing:.02em}
+.tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:var(--chip);border-radius:10px;padding:3px;gap:3px}
+.tabs button{font-family:"Barlow Condensed",sans-serif;font-weight:600;font-size:15px;border:0;background:transparent;color:var(--muted);padding:8px 1px;border-radius:8px;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tabs button[aria-selected=true]{background:var(--accent);color:var(--accent-ink)}
+.tabs button:focus-visible,.back:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+</style>
+<header class="top">
+<div class="trow"><a class="back" href="../">‹ Back</a><h1>Technique</h1></div>
+<nav class="tabs" role="tablist" id="tabs"></nav>
+</header>
+
+<style>
+.wrap{display:grid;gap:24px;padding:16px max(4vw,14px) 48px;max-width:1240px;margin:0 auto}
+@media(min-width:900px){.wrap{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start}.stage{position:sticky;top:150px}}
+.stage{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px}
+.fig{position:relative;aspect-ratio:1/1;max-height:58vh;margin:0 auto}
+.fig svg{position:absolute;inset:0;width:100%;height:100%}
+.ctl{display:flex;gap:8px;align-items:center;margin-top:8px}
+.ctl input[type=range]{flex:1;accent-color:var(--blue);height:44px}
+.btn{min-height:44px;min-width:44px;border:1px solid var(--line);background:var(--surface);border-radius:10px;padding:0 14px;font-weight:600;cursor:pointer}
+.btn:hover{border-color:var(--muted)}.btn:focus-visible,.chip:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.btn[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.btn.red[aria-pressed=true]{background:var(--red);border-color:var(--red);color:#fff}
+.tog{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.chips{display:flex;gap:6px;overflow-x:auto;padding:10px 0 2px;scroll-snap-type:x mandatory}
+.chip{flex:none;scroll-snap-align:start;min-height:44px;border:1px solid var(--line);background:var(--surface);border-radius:22px;padding:0 14px;cursor:pointer;white-space:nowrap;font-size:15px}
+.chip b{color:var(--muted);margin-right:6px}
+.chip[aria-current=true]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}.chip[aria-current=true] b{color:var(--accent-ink)}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--muted);margin-top:6px}
+.legend i{display:inline-block;width:18px;height:3px;vertical-align:middle;margin-right:5px;border-radius:2px}
+</style>
+<main class="wrap" id="main">
+<section class="stage" aria-label="Position diagram">
+<div class="fig"><svg id="svg" viewBox="0 0 260 270" role="img" aria-label="Side view of lifter"></svg></div>
+<div class="ctl">
+<button class="btn" id="play" aria-label="Play the lift">▶</button>
+<input type="range" id="scrub" min="0" max="9" step="0.01" value="0" aria-label="Scrub through the lift">
+</div>
+<div class="tog">
+<button class="btn" id="tPath" aria-pressed="true">Bar path</button>
+<button class="btn red" id="tFault" aria-pressed="false">Show fault</button>
+</div>
+<div class="legend"><span><i style="background:var(--ink)"></i>Correct position</span><span><i style="background:var(--red)"></i>Fault</span><span><i style="background:var(--blue)"></i>Bar path</span><span><i style="background:var(--muted)"></i>Mid-foot line</span></div>
+<div class="chips" id="chips" role="list"></div>
+</section>
+
+<style>
+.det h2{font-size:clamp(30px,5vw,40px)}
+.num{color:var(--accent);margin-right:8px}
+.def{font-size:18px;margin:8px 0 16px}
+.cue{background:var(--ink);color:var(--bg);border-radius:12px;padding:14px 16px;font-family:"Barlow Condensed",sans-serif;font-size:26px;font-weight:700;line-height:1.1}
+.cue small{display:block;font:600 13px Barlow,sans-serif;opacity:.7;margin-bottom:4px}
+.det h3{font-size:24px;margin:24px 0 8px}
+.check{list-style:none;padding:0;margin:0;display:grid;gap:2px}
+.check label{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-bottom:1px solid var(--line);cursor:pointer}
+.check input{width:20px;height:20px;margin-top:2px;accent-color:var(--blue);flex:none}
+.err{border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-bottom:10px}
+.err.on{border-color:var(--red);box-shadow:inset 4px 0 0 var(--red)}
+.err h4{margin:0 0 6px;font-size:17px}
+.err p{margin:4px 0;font-size:15px}
+.err .k{font-weight:600}
+.err .btn{margin-top:8px;min-height:40px;font-size:14px}
+.nav{display:flex;justify-content:space-between;gap:8px;margin-top:20px}
+.note{font-size:13px;color:var(--muted);margin-top:24px}
+</style>
+<article class="det" id="det" aria-live="polite"></article>
+</main>
+
+<style>
+.ff{padding:16px max(4vw,14px) 48px;max-width:1240px;margin:0 auto}
+.ff h2{font-size:clamp(32px,5vw,44px)}
+.ff>p{max-width:62ch}
+.grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));margin-top:16px}
+.miss{border:1px solid var(--line);border-radius:12px;padding:16px;background:var(--surface)}
+.miss h3{font-size:22px}
+.miss p{margin:6px 0 10px;font-size:15px;color:var(--muted)}
+.miss ul{list-style:none;padding:0;margin:0;display:grid;gap:6px}
+.miss a{display:flex;justify-content:space-between;gap:8px;padding:10px 12px;border-radius:8px;background:var(--bg);border:1px solid var(--line);color:var(--ink);text-decoration:none;font-size:15px}
+.miss a:hover,.miss a:focus-visible{border-color:var(--red);outline:none}
+.miss a span{color:var(--muted);white-space:nowrap;font-size:13px}
+</style>
+<section class="ff" id="ff" hidden>
+<h2>Fault finder</h2>
+<p>Start with what happened to the bar. Each cause opens the position where the fault starts, with the fault drawn over the correct position. Faults usually start one or two positions before the miss.</p>
+<div class="grid" id="ffgrid"></div>
+</section>
+
+<script>
+{
+const LIFTS={snatch:'Snatch',clean:'Clean',jerk:'Jerk'};
+const L2=(t,s)=>[{t,s},{t,s}];
+const D={snatch:[
+{n:'Setup',p:{legs:L2(88,-22),torso:62,u:-8,f:-8},
+ def:'The bar is over the mid-foot, the back is set and braced, and the legs are ready to push the floor away.',
+ cue:'Set the back, then push the floor',
+ ck:['Feet about hip-width, bar over the middle of the foot (roughly over the lace knot).','Grip wide enough that the bar sits in the hip crease when you stand tall.','Shoulders a little in front of the bar; arms long, elbows turned out.','Chest up, back flat; take the breath and brace before the bar moves.','Weight over the whole foot, not the toes.'],
+ er:[{n:'Hips too low',w:'The knees sit in front of the bar, so the bar must go around them. The hips then shoot up first when the bar leaves the floor.',x:'Raise the hips until the shoulders are over or a little in front of the bar.',d:{dT:12,dTorso:-14}},
+ {n:'Bar away from the shins',w:'The bar starts over the toes. Your balance goes forward and the bar drifts out for the whole pull.',x:'Roll the bar in until it is over the mid-foot, about 2–3 cm from the shins.',d:{dU:14,dF:14}},
+ {n:'Loose upper back',w:'The chest drops as the load comes on. The bar moves forward and you lose position at the knee.',x:'Pull the shoulder blades down and back and lock the lats before you pull.'}]},
+{n:'Lift-off',p:{legs:L2(68,-14),torso:58,u:-5,f:-5},
+ def:'The legs push the bar off the floor while the back angle stays the same.',
+ cue:'Squeeze it off the floor',
+ ck:['Push through the whole foot; the knees move back out of the bar’s way.','Hips and shoulders rise at the same speed.','The bar moves slightly back toward the shins.','Arms stay long; the lats keep the bar close.','Controlled speed. This is not the fast part.'],
+ er:[{n:'Hips rise first',w:'The pull becomes a stiff-leg deadlift. The back does the work and the bar swings forward.',x:'Think “chest and hips rise together”. Push with the legs, not the back.',d:{dT:-22,dS:10,dTorso:16}},
+ {n:'Jerking the bar off the floor',w:'Slack goes out of the bar with a snap. You lose your back position and your balance.',x:'Take the slack out of the bar before you push, then squeeze it off.'},
+ {n:'Weight shifts to the toes',w:'The bar follows your balance forward. In the catch, you must jump forward to meet it.',x:'Feel the whole foot. Keep the bar in contact with the shins.',d:{dU:10,dF:10}}]},
+{n:'Knee',p:{legs:L2(45,-3),torso:55,u:-3,f:-3},
+ def:'The bar passes the knees with the shins near vertical and the shoulders still in front of the bar.',
+ cue:'Knees back, chest over',
+ ck:['Shins vertical or close to vertical.','Shoulders in front of the bar.','Back angle the same as at the start, or a little more lean.','Bar close to the legs.','Weight moving from the mid-foot toward the front of the heel.'],
+ er:[{n:'Knees still in front of the bar',w:'The bar must go around the knees. It moves forward and the second pull starts in the wrong place.',x:'Push the knees back early in the lift-off so the shins reach vertical by knee height.',d:{dS:-14,dT:10}},
+ {n:'Shoulders behind the bar too early',w:'You stand up before the bar is high enough. The hips meet the bar low and push it away.',x:'Keep the chest over the bar until the bar is above the knees.',d:{dTorso:-20,dT:-8}}]},
+{n:'Mid-thigh',p:{legs:L2(38,-16),torso:38,u:-6,f:-6},
+ def:'The bar slides up the thigh while the knees move forward under it again and the torso becomes more upright.',
+ cue:'Be patient. Stay over it',
+ ck:['Bar on or very close to the thigh.','Knees bend again and move forward under the bar. Let this happen; do not force it.','Shoulders still over or a little in front of the bar.','Arms straight and relaxed, like ropes.','Weight on the whole foot, heels down.'],
+ er:[{n:'Early hip drive',w:'You lean back before the bar reaches the hips. The bar leaves the thigh and swings out.',x:'Stay over the bar longer. Let the bar reach the hip crease before you extend.',d:{dTorso:-22}},
+ {n:'Bending the arms',w:'Bent arms make the bar contact low and take power out of the legs and hips.',x:'Keep the arms long. Think of the hands as hooks only.',d:{dU:-25,dF:35}}]},
+{n:'Power position',p:{legs:L2(30,-22),torso:6,u:4,f:4},
+ def:'The bar is in the hip crease, the torso is near vertical and the knees are bent. The explosion starts from here.',
+ cue:'Vertical, then explode',
+ ck:['Bar in the hip crease.','Torso vertical or a little forward.','Knees bent and over the toes.','Heels down; weight over the whole foot.','Shoulders directly above the bar.'],
+ er:[{n:'Bar meets the body too low',w:'Contact on the upper thigh in a snatch sends the bar forward instead of up.',x:'Check grip width, then keep the arms long so the bar reaches the hip crease.',d:{dU:14,dF:14,dTorso:-6}},
+ {n:'Heels up too early',w:'Your balance goes onto the toes before the push. The extension goes forward, not up.',x:'Stay flat-footed until the bar is in the hip crease.',d:{dRise:8,dTorso:10}}]},
+{n:'Extension',p:{legs:L2(-6,-6),torso:-8,u:2,f:2,rise:12},
+ def:'Legs and hips extend fully and the shoulders shrug. The bar reaches its greatest upward speed.',
+ cue:'Push the floor. Tall!',
+ ck:['Drive hard into the floor with the legs.','Hips, knees and ankles extend fully.','Shoulders shrug up; arms still long.','Shoulders finish a little behind the bar.','Bar stays close to the body.'],
+ er:[{n:'Hitting the bar forward',w:'The hips bang the bar away. The bar loops out and you must jump forward to catch it.',x:'Brush the bar and drive up. The body moves up, not the bar out.',d:{dU:22,dF:22,dTorso:-10}},
+ {n:'Cutting the extension short',w:'You start to drop before the legs finish. The bar gets less speed and less height.',x:'Finish tall before you pull under.',d:{dT:15,dS:-15,dRise:-10,dTorso:8}},
+ {n:'Early arm pull',w:'The arms bend before the legs finish. This slows the bar and cuts the leg drive.',x:'Arms bend only after the legs and hips finish.',d:{dU:-30,dF:40}}]},
+{n:'Pull under',p:{legs:L2(55,-25),torso:6,u:130,f:200,rise:4},
+ def:'The arms pull your body down under the bar while the feet move to the squat stance.',
+ cue:'Elbows high. Pull yourself under',
+ ck:['Elbows go high and out; the bar stays close.','Feet move fast to the squat stance.','Pull down actively. Do not wait for the bar to fall.','Turn the wrists over and punch up into the bar.'],
+ er:[{n:'Bar swings away',w:'The elbows go back instead of up. The bar arcs out in front of you.',x:'Lead with the elbows up and out. Keep the bar near the body.',d:{dU:-30,dF:10}},
+ {n:'Waiting for the bar',w:'You float before you pull under. The bar falls on you and you catch it with no tension.',x:'Pull under as soon as the extension is done.'},
+ {n:'Jumping forward',w:'The feet land in front of where they started. This shows the bar went forward earlier in the pull.',x:'Feet move out to the sides, not forward. Fix the bar path in positions 2–6.'}]},
+{n:'Receive',p:{legs:L2(100,-45),torso:22,u:178,f:178},
+ def:'You catch the bar overhead in a full squat with the arms locked.',
+ cue:'Punch up. Meet the bar',
+ ck:['Arms locked; push up into the bar.','Bar over the back of the neck and over the mid-foot.','Chest up; torso as upright as your mobility allows.','Heels down, knees out over the toes.','Meet the bar with tension. Do not let it drop on you.'],
+ er:[{n:'Bar in front',w:'The bar is in front of the mid-foot. It pulls you forward and you dump it in front.',x:'Push the head through the arms and the bar back over the neck.',d:{dU:-16,dF:-16,dTorso:8}},
+ {n:'Press-out',w:'The elbows bend, then lock. In competition this is a no-lift.',x:'Punch up during the turnover so the arms lock as you land.',d:{dU:-40,dF:30}},
+ {n:'Crashing',w:'The bar lands hard. Your position breaks and the bar can bounce out of control.',x:'Pull under early and meet the bar at the right height.'},
+ {n:'Bar behind',w:'The bar travels past the balance point and you miss it behind.',x:'Check that the head does not go too far through. Hold the bar over the mid-foot.',d:{dU:14,dF:14}}]},
+{n:'Recovery',p:{legs:L2(60,-28),torso:24,u:176,f:176},
+ def:'You stand up from the overhead squat while the bar stays over the mid-foot.',
+ cue:'Push up on the bar. Stand',
+ ck:['Keep pushing up on the bar.','Drive up through the mid-foot.','Chest and hips rise together.','Trunk stays tight.'],
+ er:[{n:'Hips rise first',w:'The torso tips forward and the bar moves in front of the balance point.',x:'Lead with the chest. Keep the back angle as you stand.',d:{dT:-25,dTorso:15}},
+ {n:'Soft elbows',w:'The bar drops and moves. It is also a no-lift in competition.',x:'Keep the elbows locked and push up the whole time.',d:{dU:-30,dF:25}}]},
+{n:'Finish',p:{legs:L2(-3,-3),torso:0,u:180,f:180},
+ def:'You stand still with the feet in line and the arms locked until the lift is complete.',
+ cue:'Hold it. Own it',
+ ck:['Feet in line with each other.','Arms locked; bar over the mid-foot.','Hold still for one to two seconds.','Lower the bar under control.'],
+ er:[{n:'Moving the feet',w:'Steps to save the bar show the balance is not correct, and they waste energy.',x:'Pause and hold every rep in training.'},
+ {n:'Bar drifts forward',w:'You chase the bar with your feet.',x:'Push the bar back over the neck and squeeze the shoulder blades.',d:{dU:-12,dF:-12}}]}
+],
+clean:[
+{n:'Setup',p:{legs:L2(82,-20),torso:58,u:-5,f:-5},
+ def:'The bar is over the mid-foot with a narrower grip than the snatch, and the back is set and braced.',
+ cue:'Set the back, then push the floor',
+ ck:['Feet about hip-width; bar over the mid-foot.','Grip just outside the legs, usually hook grip.','Shoulders slightly in front of the bar; arms long.','Chest up, back flat, breath held and braced.','Hips usually a little higher than in the snatch.'],
+ er:[{n:'Hips too low',w:'The knees block the bar. The hips shoot up as soon as the load comes on.',x:'Raise the hips until the shoulders are over or in front of the bar.',d:{dT:12,dTorso:-14}},
+ {n:'Bar over the toes',w:'The pull starts forward and the bar stays forward.',x:'Move the bar in over the mid-foot before you set the back.',d:{dU:12,dF:12}}]},
+{n:'Lift-off',p:{legs:L2(65,-12),torso:58,u:-4,f:-4},
+ def:'The legs push the bar off the floor while the back angle stays the same.',
+ cue:'Push with the legs',
+ ck:['Knees move back as the bar rises.','Hips and shoulders rise at the same speed.','Bar moves slightly back toward the shins.','Weight over the whole foot.'],
+ er:[{n:'Hips rise first',w:'The back takes the load and the bar drifts forward.',x:'Chest and hips rise together. Push the floor with the legs.',d:{dT:-22,dS:10,dTorso:16}},
+ {n:'Bar drifts forward',w:'Lazy lats let the bar leave the shins.',x:'Push the bar back into the legs with straight arms.',d:{dU:12,dF:12}}]},
+{n:'Knee',p:{legs:L2(40,-2),torso:50,u:-2,f:-2},
+ def:'The bar passes the knees with the shins near vertical and the shoulders in front of the bar.',
+ cue:'Knees back, chest over',
+ ck:['Shins vertical or close to it.','Shoulders in front of the bar.','Back angle unchanged.','Bar close to the legs.'],
+ er:[{n:'Knees in the way',w:'The bar must go around the knees, so it moves forward.',x:'Push the knees back during the lift-off.',d:{dS:-14,dT:10}},
+ {n:'Torso up too early',w:'The hips arrive at the bar too soon and push it out.',x:'Keep the chest over the bar until mid-thigh.',d:{dTorso:-20,dT:-8}}]},
+{n:'Mid-thigh',p:{legs:L2(35,-15),torso:35,u:0,f:0},
+ def:'The knees move forward under the bar and the torso becomes more upright as the bar slides up the thigh.',
+ cue:'Be patient. Stay over it',
+ ck:['Bar touches or nearly touches the thigh.','Knees move forward under the bar.','Shoulders still over the bar.','Arms long and relaxed.'],
+ er:[{n:'Early hip drive',w:'You lean back too soon and the bar leaves the thigh.',x:'Wait for the bar to reach the upper thigh.',d:{dTorso:-22}},
+ {n:'Bending the arms',w:'Energy goes into the arms instead of the bar.',x:'Long arms. The arms only connect you to the bar here.',d:{dU:-25,dF:35}}]},
+{n:'Power position',p:{legs:L2(30,-20),torso:10,u:6,f:6},
+ def:'The bar is high on the thigh, the torso is near vertical and the knees are bent, ready to explode.',
+ cue:'Vertical, then explode',
+ ck:['Bar on the upper thigh.','Torso vertical or a little forward.','Knees bent, heels down.','Shoulders above the bar.'],
+ er:[{n:'Torso still leaning over',w:'You extend from a lean. The drive goes forward and the bar goes with it.',x:'Get the shoulders above the bar before the explosion.',d:{dTorso:12}},
+ {n:'Leaning back',w:'You are already behind the bar, so the hips push it away.',x:'Stay vertical until the legs drive.',d:{dTorso:-14}}]},
+{n:'Extension',p:{legs:L2(-6,-6),torso:-8,u:2,f:2,rise:12},
+ def:'Legs and hips extend fully and the shoulders shrug, giving the bar its greatest speed.',
+ cue:'Push the floor. Tall!',
+ ck:['Push hard into the floor.','Full extension at hips, knees and ankles.','Shoulders shrug; arms long.','Bar stays close to the body.'],
+ er:[{n:'Hitting the bar forward',w:'The bar loops away and you must chase it.',x:'Brush the bar and drive up.',d:{dU:22,dF:22,dTorso:-10}},
+ {n:'Cutting the extension short',w:'You lose bar speed and must catch it lower.',x:'Finish tall before you pull under.',d:{dT:15,dS:-15,dRise:-10,dTorso:8}}]},
+{n:'Pull under',p:{legs:L2(55,-25),torso:6,u:80,f:200,rise:4},
+ def:'You pull yourself down and turn the elbows around the bar fast to meet it on the shoulders.',
+ cue:'Fast elbows',
+ ck:['Bar stays close as the elbows start to rise.','Feet move fast to the squat stance.','Elbows turn around the bar fast.','Meet the bar at the shoulders. Do not let it fall on you.'],
+ er:[{n:'Slow turnover',w:'The bar lands on the shoulders before the elbows come up. It crashes or rolls forward.',x:'Think “elbows through fast” as soon as the feet leave the floor.',d:{dU:-40}},
+ {n:'Pulling too high',w:'You try to pull the bar to the shoulders with the arms. This is slow and loses position.',x:'Pull yourself down, not the bar up.'}]},
+{n:'Catch',p:{legs:L2(100,-45),torso:22,u:95,f:255},
+ def:'You receive the bar on the shoulders in a full front squat with the elbows high.',
+ cue:'Elbows up. Meet it',
+ ck:['Bar on the shoulders, not in the hands.','Elbows high, upper arms near horizontal.','Chest up; heels down.','Meet the bar with tension, then ride it down.'],
+ er:[{n:'Elbows drop',w:'The bar rolls forward off the shoulders, or the elbows hit the knees.',x:'Fast elbows on the turnover; drive them up as you land.',d:{dU:-35,dF:-20,dTorso:12}},
+ {n:'Crashing',w:'The bar hits you hard and knocks your position out.',x:'Pull under earlier and meet the bar higher.'},
+ {n:'Forward on the toes',w:'The bar pulls you forward and you lose it in front.',x:'Sit straight down; keep the heels down.',d:{dTorso:10}}]},
+{n:'Recovery',p:{legs:L2(60,-28),torso:26,u:95,f:255},
+ def:'You stand up from the front squat with the elbows high and the torso upright.',
+ cue:'Elbows up. Drive up',
+ ck:['Elbows stay high all the way up.','Chest and hips rise together.','Drive through the mid-foot.','Keep the brace; breathe only at the top.'],
+ er:[{n:'Hips rise first',w:'The torso tips forward and the bar rolls off.',x:'Lead with the chest and elbows.',d:{dT:-25,dTorso:15}},
+ {n:'Elbows drop',w:'The upper back rounds and the bar slides forward.',x:'Push the elbows up as you stand.',d:{dU:-35,dF:-20}}]},
+{n:'Rack and reset',p:{legs:L2(-3,-3),torso:0,u:90,f:255},
+ def:'You stand tall with the bar on the shoulders and reset your grip, feet and breath for the jerk.',
+ cue:'Reset. Then jerk',
+ ck:['Feet back to the jerk stance.','Bar on the shoulders; adjust the grip if needed.','Take a new breath and brace.','Stand still before you start the dip.'],
+ er:[{n:'Rushing the jerk',w:'You start the dip before you are balanced, so the drive goes wrong.',x:'Take one full breath and pause before every jerk.'},
+ {n:'Bar in the hands, not on the shoulders',w:'The arms take the load and the drive leaks.',x:'Let the bar rest on the shoulders; loose fingers.',d:{dU:-30}}]}
+],
+jerk:[
+{n:'Start',p:{legs:L2(-3,-3),torso:0,u:75,f:255},
+ def:'You stand braced with the bar on the shoulders, ready to dip.',
+ cue:'Bar on the shoulders. Brace',
+ ck:['Feet about hip-width.','Bar rests on the shoulders, not on the hands.','Elbows a little in front of the bar.','Weight on the mid-foot toward the heel.','Breath held and braced.'],
+ er:[{n:'Bar in the hands',w:'The leg drive goes into the arms, not the bar.',x:'Open the hands and let the shoulders take the bar.'},
+ {n:'Weight on the toes',w:'The dip starts forward and the bar follows.',x:'Shift the weight back to the mid-foot before you dip.',d:{dTorso:6}}]},
+{n:'Dip',p:{legs:L2(35,-38),torso:2,u:75,f:255},
+ def:'You bend the knees a short distance with the torso vertical, to load the legs for the drive.',
+ cue:'Straight down. Short',
+ ck:['Torso vertical; the hips go straight down.','Knees move forward over the toes.','Dip is short, about 10% of your height.','Heels stay down.','Controlled speed, then stop fast.'],
+ er:[{n:'Torso tips forward',w:'The drive then goes forward and you miss the jerk in front.',x:'Keep the chest up and the knees forward. Dip with the legs only.',d:{dTorso:14}},
+ {n:'Dip too deep',w:'A deep dip is slow, and the legs lose their spring.',x:'Shorter dip; change direction fast.',d:{dT:20,dS:-12}},
+ {n:'Heels lift',w:'Your balance moves to the toes before the drive.',x:'Keep pressure in the heels through the dip.',d:{dRise:8}}]},
+{n:'Drive',p:{legs:L2(2,2),torso:0,u:110,f:215,rise:10},
+ def:'The legs extend hard and throw the bar off the shoulders straight up.',
+ cue:'Drive through the heels',
+ ck:['Legs extend fully and fast.','Torso stays vertical.','Head moves back so the bar can pass.','Bar leaves the shoulders from the leg drive, not the arms.'],
+ er:[{n:'Pressing too early',w:'The arms start the bar before the legs finish. You lose height.',x:'Legs first; the arms only finish the job.'},
+ {n:'Driving forward',w:'The bar travels in front of the head and you chase it.',x:'Drive straight up; move the head back.',d:{dTorso:10,dU:-15,dF:-15}}]},
+{n:'Split',p:{legs:[{t:40,s:-5},{t:-20,s:-40}],torso:0,u:165,f:178,rise:4},
+ def:'You punch yourself down under the bar while the feet split, one forward and one back.',
+ cue:'Punch and split',
+ ck:['Feet move at the same time, front and back.','Arms punch you down under the bar.','Torso stays vertical between the legs.','Feet land on hip-width tracks, not in line.'],
+ er:[{n:'Slow or short split',w:'You do not get under the bar in time and must press it out.',x:'Drill split jerks from blocks and focus on fast feet.'},
+ {n:'Not punching under',w:'The bar goes up but you do not go down.',x:'Think “push yourself down”, not “push the bar up”.'}]},
+{n:'Receive',p:{legs:[{t:50,s:-10},{t:-25,s:-50,r:3}],torso:-5,u:186,f:186},
+ def:'You catch the bar overhead in a stable split with the arms locked.',
+ cue:'Lock and freeze',
+ ck:['Front shin near vertical; foot flat.','Back knee bent; back heel up, on the ball of the foot.','Hips between the feet, under the bar.','Arms locked; bar over the back of the neck.'],
+ er:[{n:'Bar in front',w:'The bar is in front of your base and pulls you forward.',x:'Push the head through and the bar back.',d:{dU:-16,dF:-16}},
+ {n:'Front knee past the toes',w:'The base is short and unstable. Hips go forward.',x:'Step the front foot further forward.'},
+ {n:'Back leg straight',w:'A locked back knee gives a high, narrow and weak base.',x:'Bend the back knee as you land.'}]},
+{n:'Recover front',p:{legs:[{t:25,s:-4},{t:-22,s:-35,r:6}],torso:0,u:182,f:182},
+ def:'You bring the front foot back first, about a third of the distance.',
+ cue:'Front foot first',
+ ck:['Front foot moves back first.','Arms stay locked.','Bar stays over the hips.'],
+ er:[{n:'Back foot first',w:'The hips move forward and the bar goes forward with them.',x:'Always front foot first, then back foot.'},
+ {n:'Soft arms',w:'The bar drops and you can lose it or get a no-lift.',x:'Keep pushing up on the bar.',d:{dU:-30,dF:25}}]},
+{n:'Finish',p:{legs:L2(-3,-3),torso:0,u:180,f:180},
+ def:'You bring the back foot up in line and hold the bar still overhead.',
+ cue:'Feet in line. Hold',
+ ck:['Back foot in line with the front.','Arms locked; bar over the mid-foot.','Hold still for one to two seconds.'],
+ er:[{n:'Not finishing',w:'In competition the feet must be in line and still.',x:'Finish and pause every rep in training.'}]}
+]};
+const FF=[
+{m:'Bar lands in front',t:'You lose it forward in the catch.',c:[['snatch',0,1],['snatch',1,0],['snatch',3,0],['snatch',5,0],['snatch',7,0]]},
+{m:'Missed behind',t:'The bar goes past you.',c:[['snatch',7,3],['snatch',5,0]]},
+{m:'Pressed out or soft elbows',t:'The arms bend in the catch or the recovery.',c:[['snatch',7,1],['snatch',8,1],['jerk',5,1],['jerk',2,0]]},
+{m:'Bar crashes on you',t:'It lands hard and knocks your position.',c:[['snatch',6,1],['snatch',7,2],['clean',7,1]]},
+{m:'Hips shoot up off the floor',t:'The pull turns into a stiff-leg deadlift.',c:[['snatch',1,0],['clean',1,0],['snatch',0,0],['clean',0,0]]},
+{m:'Bar swings away',t:'It loops out from the body.',c:[['snatch',3,1],['snatch',5,0],['clean',5,0],['snatch',6,0]]},
+{m:'Jump forward in the catch',t:'The feet land in front of where they started.',c:[['snatch',6,2],['snatch',1,2],['snatch',5,0]]},
+{m:'Clean rolls forward',t:'The elbows drop or hit the knees.',c:[['clean',7,0],['clean',6,0],['clean',8,1]]},
+{m:'No height on the bar',t:'You must catch it very low.',c:[['snatch',5,1],['snatch',5,2],['clean',5,1]]},
+{m:'Jerk goes forward',t:'You miss the jerk in front.',c:[['jerk',1,0],['jerk',2,1],['jerk',4,0],['jerk',5,0]]},
+{m:'Unstable split',t:'The base is short, narrow or wobbly.',c:[['jerk',4,1],['jerk',4,2],['jerk',3,0]]},
+{m:'Lose balance at the knee',t:'You feel pulled forward as the bar passes the knee.',c:[['snatch',2,0],['clean',2,0],['snatch',2,1]]}
+];
+const $=id=>document.getElementById(id);
+const svg=$('svg'),scrub=$('scrub'),det=$('det');
+let lift='snatch',view='snatch',pos=0,tval=0,fault=-1,showPath=true,anim=null;
+try{const s=JSON.parse(localStorage.getItem('ltm')||'{}');if(D[s.lift]){lift=view=s.lift;pos=Math.min(s.pos|0,D[lift].length-1);tval=pos}}catch(e){}
+const save=()=>{try{localStorage.setItem('ltm',JSON.stringify({lift,pos}))}catch(e){}};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const R=Math.PI/180,dir=a=>[Math.sin(a*R),Math.cos(a*R)];
+function solve(p){
+ const th=46,sh=44,to=52,ua=lift==='snatch'?24:28;
+ const legs=p.legs.map(l=>{const a=dir(l.t),b=dir(l.s),k=[th*a[0],th*a[1]];return{k,a:[k[0]+sh*b[0],k[1]+sh*b[1]],r:l.r||0}});
+ const s=[to*Math.sin(p.torso*R),-to*Math.cos(p.torso*R)];
+ const h=[s[0]+17*Math.sin((p.torso+4)*R),s[1]-17*Math.cos((p.torso+4)*R)];
+ const e=[s[0]+ua*dir(p.u)[0],s[1]+ua*dir(p.u)[1]];
+ const w=[e[0]+ua*dir(p.f)[0],e[1]+ua*dir(p.f)[1]];
+ const g=Math.max(...legs.map(l=>l.a[1]+l.r))+(p.rise||0);
+ const ox=130-((legs[0].a[0]+legs[1].a[0])/2+6),oy=250-g;
+ const T=v=>[v[0]+ox,v[1]+oy];
+ return{hip:T([0,0]),legs:legs.map(l=>({k:T(l.k),a:T(l.a),g:250})),s:T(s),h:T(h),e:T(e),w:T(w),split:Math.abs(p.legs[0].t-p.legs[1].t)>1};
+}
+const lerp=(a,b,t)=>a+(b-a)*t;
+function mix(A,B,t){return{legs:A.legs.map((l,i)=>({t:lerp(l.t,B.legs[i].t,t),s:lerp(l.s,B.legs[i].s,t),r:lerp(l.r||0,B.legs[i].r||0,t)})),torso:lerp(A.torso,B.torso,t),u:lerp(A.u,B.u,t),f:lerp(A.f,B.f,t),rise:lerp(A.rise||0,B.rise||0,t)}}
+function poseAt(v){const P=D[lift],i=Math.min(Math.floor(v),P.length-1),j=Math.min(i+1,P.length-1),t=v-i;const e=x=>x<.5?2*x*x:1-(-2*x+2)**2/2;return mix(P[i].p,P[j].p,e(t))}
+function withFault(p,d){const q=JSON.parse(JSON.stringify(p));q.legs.forEach(l=>{l.t+=d.dT||0;l.s+=d.dS||0});q.torso+=d.dTorso||0;q.u+=d.dU||0;q.f+=d.dF||0;q.rise=(q.rise||0)+(d.dRise||0);return q}
+const L=(a,b,c,w,x)=>`<line x1="${a[0].toFixed(1)}" y1="${a[1].toFixed(1)}" x2="${b[0].toFixed(1)}" y2="${b[1].toFixed(1)}" stroke="${c}" stroke-width="${w}" stroke-linecap="round"${x||''}/>`;
+function body(J,c,op,dash){
+ const x='',k=dash?.55:1;let o=`<g opacity="${op}">`;
+ J.legs.slice().reverse().forEach((l,i)=>{const back=J.split&&i===0;const cc=back?`color-mix(in srgb,${c} 55%,transparent)`:c;
+  o+=L(J.hip,l.k,cc,7*k,x)+L(l.k,l.a,cc,7*k,x)+L([l.a[0]-5,l.a[1]],[l.a[0]+17,l.g],cc,5*k,x)});
+ o+=L(J.hip,J.s,c,9*k,x)+`<circle cx="${J.h[0].toFixed(1)}" cy="${J.h[1].toFixed(1)}" r="8" fill="${dash?'none':c}" stroke="${c}" stroke-width="2"/>`;
+ o+=L(J.s,J.e,c,6*k,x)+L(J.e,J.w,c,6*k,x);
+ o+=`<circle cx="${J.w[0].toFixed(1)}" cy="${J.w[1].toFixed(1)}" r="20" fill="${dash?'none':'color-mix(in srgb,var(--blue) 22%,transparent)'}" stroke="${dash?c:'var(--blue)'}" stroke-width="${dash?2.5:4}"/><circle cx="${J.w[0].toFixed(1)}" cy="${J.w[1].toFixed(1)}" r="3.5" fill="${c}"/>`;
+ return o+'</g>';
+}
+function draw(){
+ const J=solve(poseAt(tval));let o=`<rect x="-50" y="250" width="360" height="30" fill="var(--plat)"/><rect x="58" y="250" width="144" height="5" fill="#8a6a43"/>`;
+ if(!J.split)o+=`<line x1="130" y1="14" x2="130" y2="250" stroke="var(--muted)" stroke-width="1" stroke-dasharray="3 4" opacity=".7"/>`;
+ if(showPath){const pts=D[lift].map(P=>{const w=solve(P.p).w;return w[0].toFixed(1)+','+w[1].toFixed(1)});
+  o+=`<polyline points="${pts.join(' ')}" fill="none" stroke="var(--blue)" stroke-width="2" stroke-linejoin="round" opacity=".55"/>`+D[lift].map((P,i)=>{const w=solve(P.p).w;return `<circle cx="${w[0].toFixed(1)}" cy="${w[1].toFixed(1)}" r="${i===pos?3.5:2}" fill="var(--blue)" opacity=".7"/>`}).join('')+``}
+ o+=body(J,'var(--ink)',1,false);
+ const er=D[lift][pos].er[fault];
+ if(er&&er.d&&Math.abs(tval-pos)<.01)o+=body(solve(withFault(D[lift][pos].p,er.d)),'var(--red)',.9,true);
+ svg.innerHTML=o;
+}
+function tabs(){$('tabs').innerHTML=[...Object.keys(LIFTS),'faults'].map(k=>`<button role="tab" aria-selected="${view===k}" data-k="${k}">${k==='faults'?'Fault finder':LIFTS[k]}</button>`).join('')}
+function chips(){$('chips').innerHTML=D[lift].map((p,i)=>`<button class="chip" role="listitem" data-i="${i}" aria-current="${i===pos}"><b>${i+1}</b>${esc(p.n)}</button>`).join('');
+ const c=$('chips').querySelector('[aria-current=true]');if(c)c.scrollIntoView({block:'nearest',inline:'nearest'})}
+function detail(){const P=D[lift][pos],n=D[lift].length;
+ det.innerHTML=`<h2><span class="num">${pos+1}</span>${esc(P.n)}</h2><p class="def">${esc(P.def)}</p>
+ <div class="cue"><small>Cue</small>“${esc(P.cue)}”</div>
+ <h3>Checklist</h3><ul class="check">${P.ck.map((c,i)=>`<li><label><input type="checkbox" id="ck-${lift}-${pos}-${i}"><span>${esc(c)}</span></label></li>`).join('')}</ul>
+ <h3>Common errors</h3>${P.er.map((e,i)=>`<div class="err${i===fault?' on':''}"><h4>${esc(e.n)}</h4><p><span class="k">Why it costs you:</span> ${esc(e.w)}</p><p><span class="k">Fix:</span> ${esc(e.x)}</p>${e.d?`<button class="btn" data-f="${i}" aria-pressed="${i===fault}">${i===fault?'Hide on figure':'Show on figure'}</button>`:''}</div>`).join('')}
+ <div class="nav"><button class="btn" id="prev" ${pos===0?'disabled':''}>← Previous</button><button class="btn" id="next" ${pos===n-1?'disabled':''}>Next →</button></div>
+ <p class="note">Diagrams are simplified side views. Body proportions, mobility and lift style change the exact angles.</p>`;
+ $('tFault').setAttribute('aria-pressed',fault>=0);$('tFault').disabled=!P.er.some(e=>e.d);
+}
+function go(i,keepFault){stop();pos=Math.max(0,Math.min(i,D[lift].length-1));tval=pos;scrub.value=pos;if(!keepFault)fault=-1;save();chips();detail();draw()}
+function setLift(k){lift=k;scrub.max=D[k].length-1;go(0)}
+function setView(k){view=k;tabs();const ff=k==='faults';$('main').hidden=ff;$('ff').hidden=!ff;if(!ff&&k!==lift)setLift(k)}
+function stop(){if(anim){cancelAnimationFrame(anim);anim=null;$('play').textContent='▶'}}
+function play(){if(anim){stop();return}fault=-1;let v=tval>=D[lift].length-1?0:tval,last=performance.now();$('play').textContent='❚❚';
+ const step=now=>{v+=(now-last)/650;last=now;const mx=D[lift].length-1;if(v>=mx){v=mx;tval=v;scrub.value=v;pos=mx;stop();chips();detail();draw();return}
+  tval=v;scrub.value=v;const r=Math.round(v);if(r!==pos){pos=r;chips();detail()}draw();anim=requestAnimationFrame(step)};anim=requestAnimationFrame(step)}
+$('ffgrid').innerHTML=FF.map(f=>`<div class="miss"><h3>${esc(f.m)}</h3><p>${esc(f.t)}</p><ul>${f.c.map(([l,p,e])=>`<li><a href="#" data-l="${l}" data-p="${p}" data-e="${e}">${esc(D[l][p].er[e].n)}<span>${LIFTS[l]} · ${p+1} ${esc(D[l][p].n)}</span></a></li>`).join('')}</ul></div>`).join('');
+$('tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setView(b.dataset.k)});
+$('chips').addEventListener('click',e=>{const b=e.target.closest('.chip');if(b)go(+b.dataset.i)});
+det.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='prev')go(pos-1);else if(b.id==='next')go(pos+1);else if(b.dataset.f){const i=+b.dataset.f;fault=fault===i?-1:i;detail();draw()}});
+$('ffgrid').addEventListener('click',e=>{const a=e.target.closest('a');if(!a)return;e.preventDefault();const l=a.dataset.l;view=l;tabs();$('main').hidden=false;$('ff').hidden=true;lift=l;scrub.max=D[l].length-1;go(+a.dataset.p);fault=+a.dataset.e;detail();draw();window.scrollTo({top:0})});
+scrub.addEventListener('input',()=>{stop();tval=+scrub.value;const r=Math.round(tval);if(r!==pos){pos=r;fault=-1;chips();detail()}draw()});
+scrub.addEventListener('change',()=>{tval=pos;scrub.value=pos;save();draw()});
+$('play').addEventListener('click',play);
+$('tPath').addEventListener('click',()=>{showPath=!showPath;$('tPath').setAttribute('aria-pressed',showPath);draw()});
+$('tFault').addEventListener('click',()=>{const E=D[lift][pos].er;if(fault>=0)fault=-1;else fault=E.findIndex(e=>e.d);tval=pos;scrub.value=pos;detail();draw()});
+document.addEventListener('keydown',e=>{if(view==='faults'||/INPUT|TEXTAREA/.test(document.activeElement.tagName))return;if(e.key==='ArrowRight')go(pos+1);if(e.key==='ArrowLeft')go(pos-1)});
+scrub.max=D[lift].length-1;scrub.value=pos;tabs();chips();detail();draw();
+}
+</script>
+<script>if("serviceWorker" in navigator){navigator.serviceWorker.register("../sw.js",{scope:"../"}).catch(()=>{});}</script>
+</body>
+</html>

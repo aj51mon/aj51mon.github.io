@@ -44,3 +44,6 @@ def icon(n):
         d.rounded_rectangle([x*s,70*s,(x+12)*s,110*s],radius=3*s,fill=acc)
     return im
 for n in (180,192,512): icon(n).save(f"pwa/icon-{n}.png")
+import os, shutil
+os.makedirs("pwa/technique", exist_ok=True)
+shutil.copyfile("technique.html", "pwa/technique/index.html")

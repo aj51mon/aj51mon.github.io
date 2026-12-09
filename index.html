@@ -75,6 +75,7 @@ details[open] .chev{transform:rotate(90deg)}
 .empty{color:var(--muted);text-align:center;padding:32px 0}
 .count{font-size:13px;color:var(--muted);margin-top:8px}
 .top{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.techlink{display:flex;justify-content:space-between;align-items:center;gap:10px;text-decoration:none;color:var(--ink);border-color:var(--accent);background:var(--accent-soft)}
 .refresh{flex:none;width:40px;height:40px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font-size:22px;line-height:1;cursor:pointer}
 .refresh.spin{animation:spin .8s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
@@ -561,7 +562,8 @@ function renderExercises(){
     return match(Object.values(e).join(" ") + " " + (c ? JSON.stringify(c) : ""));
   });
   $("#count").textContent = `${es.length} exercise${es.length===1?"":"s"}`;
-  return es.map(e => {
+  const tech = !FRIENDS && filter === "All" && !q.value.trim() ? `<a class="card techlink" href="technique/"><div style="min-width:0"><h2>Olympic lift technique</h2><div class="meta">27 positions · snatch, clean, jerk · fault finder</div></div><span class="chev" aria-hidden="true">›</span></a>` : "";
+  return tech + es.map(e => {
     const c = cueFor(e.name), sub = e.only ? "coaching" : (exSub[e.name] || "details"), key = "ex:" + e.name;
     const details = `<div class="rx">${rx(e.sets, e.reps)}</div>
       <div class="tags">${split(e.tags).map(t => `<span class="tag">${esc(t)}</span>`).join("")}</div>
