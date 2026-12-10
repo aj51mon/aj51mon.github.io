@@ -241,6 +241,8 @@ body.resting .wrap,body.inwk .wrap{padding-bottom:96px}
 .feel .rpe10 .chip{padding:8px 0;text-align:center;min-width:0}
 .feel textarea{width:100%;min-height:56px}
 .rpeask{display:grid;gap:4px}
+.quote{all:unset;display:block;box-sizing:border-box;width:100%;margin:2px 0 4px;padding:8px 12px;border-left:3px solid var(--accent,currentColor);font-style:italic;font-size:15px;line-height:1.35;color:var(--ink);cursor:pointer;transition:opacity .18s;min-height:2.7em}
+.quote.qfade{opacity:0}
 mark{background:var(--accent-soft);color:inherit;border-radius:3px}
 @media (prefers-reduced-motion:reduce){.chev{transition:none}}
 /* Coach tab */
@@ -1498,6 +1500,17 @@ function plannedInfo(){
   return out;
 }
 function lastActivity(a){ let t = a.start; a.items.forEach(it => it.sets.forEach(x => { if (x.ts && x.ts > t) t = x.ts; })); (a.cardio || []).forEach(c => { if (c.ts && c.ts > t) t = c.ts; }); return t; }
+/* ---------- Quotes: one line at the top of a workout, changes every 20 s, tap for the next. Updated in place (no re-render), so the page never moves. ---------- */
+const QUOTES = ["Your lack of discipline is an insult to those who believe in you.", "The life you seek is hidden inside the discipline you avoid.", "Until death, all defeat is psychological.", "You are your thoughts and beliefs.", "Nobody cares.", "What you're not changing, you're choosing.", "Motivation fades. Discipline stays.", "Nobody is coming to save you.", "The weight doesn't care how you feel today.", "Do it tired. Do it anyway.", "You don't rise to the occasion. You fall to your level of training.", "Comfort is the enemy of progress.", "The pain of discipline weighs ounces. The pain of regret weighs tonnes.", "Every rep you skip, someone else is doing.", "You won't always be motivated, so learn to be disciplined.", "Hard choices, easy life. Easy choices, hard life.", "Small daily wins beat rare big efforts.", "The bar is honest. Are you?", "Excuses don't build muscle.", "Earn the rest.", "One more rep is where the change happens.", "Discipline is choosing what you want most over what you want now.", "Don't wish for it. Train for it.", "Be the hardest worker in the room.", "Your body keeps the score of every skipped session.", "Consistency is quiet. Results are loud.", "Showing up is half the work. The other half is not leaving early.", "You can't cheat the iron.", "Do what you said you would do.", "Strong is earned, never given."];
+let qOrder = [], qPos = 0;
+const qNext = () => { if (qPos >= qOrder.length) { qOrder = QUOTES.map((_, k) => k).sort(() => Math.random() - 0.5); qPos = 0; } return QUOTES[qOrder[qPos++]]; };
+let qNow = "";
+function showQuote(adv){
+  if (adv || !qNow) qNow = qNext();
+  const el = document.getElementById("quote"); if (!el) return;
+  el.classList.add("qfade"); setTimeout(() => { el.textContent = qNow; el.classList.remove("qfade"); }, adv ? 180 : 0);
+}
+setInterval(() => { if (active && document.getElementById("quote") && !document.hidden) showQuote(true); }, 20000);
 function renderActive(){
   const a = active, idle = Date.now() - lastActivity(a);
   const stale = idle > 4 * 3600e3 && a.items.some(it => it.sets.length);
@@ -1506,6 +1519,7 @@ function renderActive(){
   <section class="card sesscard">
     <div class="wh"><div>${a.wid ? `<span class="wid">${esc(a.wid)}</span>` : ""}<h2 style="margin-top:6px">${esc(a.name)}<span class="live">Live</span></h2><div class="meta">Started ${clock(a.start)}</div></div>
       <span class="timer" id="stimer">${elapsed(Date.now() - a.start)}</span></div>
+    <button class="quote" id="quote" data-act="quote" aria-live="polite">${esc(qNow || (qNow = qNext()))}</button>
     ${a.items.map((it, i) => {
       if (it.closed && it.sets.length) {
         const v = it.sets.reduce((s2, x) => s2 + vOf(x), 0), bwAll = it.sets.every(x => x.bw);
@@ -1619,6 +1633,7 @@ function sessClick(e){
     const dur = qn && qn.wu ? 60 : restFor(it); active.rest = {ex: it.ex, dur, end: now + dur * 1000};
     active.edit = null; saveActive(); render(); tickRest();
   }
+  else if (act === "quote") { showQuote(true); return; }
   else if (act === "srpe") { const S2 = active.items[i].sets; if (S2.length) { S2[S2.length - 1].rpe = +b.dataset.v; saveActive(); render(); } }
   else if (act === "sreopen") { active.items[i].closed = false; saveActive(); render(); setTimeout(() => document.getElementById("sr-" + i)?.scrollIntoView({block:"center"}), 0); }
   else if (act === "acopen") { active.cform = true; saveActive(); render(); }
