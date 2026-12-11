@@ -208,12 +208,16 @@ details[open] .chev{transform:rotate(90deg)}
   padding:10px max(16px,env(safe-area-inset-right,0px)) calc(10px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));box-shadow:0 -4px 16px rgba(0,0,0,.2)}
 .restbar .hint{color:inherit;opacity:.7;display:block}
 .restbar b{font-family:var(--display);font-size:30px;line-height:1;font-variant-numeric:tabular-nums}
+.restbar{flex-wrap:wrap}
+.restbar .rb-q{flex-basis:100%;font-style:italic;font-size:14px;line-height:1.3;opacity:.85;cursor:pointer;transition:opacity .18s;padding-bottom:env(safe-area-inset-bottom,0)}
+.restbar .rb-q:empty{display:none}
+.restbar .rb-q.qfade{opacity:0}
 .restbar.done{background:var(--accent);color:var(--accent-ink)}
 .rb-l{min-width:0}
 .rb-l .hint{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:40vw}
 .rb-b{display:flex;gap:6px}
 .rb-b button{font:inherit;font-size:14px;font-weight:600;border:1px solid currentColor;background:transparent;color:inherit;border-radius:9px;padding:8px 10px;min-height:40px;cursor:pointer}
-body.resting .wrap,body.inwk .wrap{padding-bottom:96px}
+body.resting .wrap,body.inwk .wrap{padding-bottom:150px}
 .banner{display:flex;justify-content:space-between;align-items:center;gap:10px;background:var(--accent-soft);border:1px solid var(--accent);border-radius:12px;padding:12px}
 .banner b{display:block}
 .wk{display:grid;gap:9px;margin-top:8px}
@@ -301,7 +305,7 @@ mark{background:var(--accent-soft);color:inherit;border-radius:3px}
 </style>
 
 <div id="ptr" class="ptr" aria-hidden="true"><span class="ptr-i">↓</span><span id="ptr-t">Pull to refresh</span></div>
-<div id="restbar" class="restbar" hidden><div class="rb-l"><span class="hint" id="rb-ex">Rest</span><b id="rb-t">2:00</b></div><div class="rb-b"><button data-rb="-15">−15s</button><button data-rb="15">+15s</button><button data-rb="skip">Skip</button></div></div>
+<div id="restbar" class="restbar" hidden><div class="rb-l"><span class="hint" id="rb-ex">Rest</span><b id="rb-t">2:00</b></div><div class="rb-b"><button data-rb="-15">−15s</button><button data-rb="15">+15s</button><button data-rb="skip">Skip</button></div><div class="rb-q" id="rb-q" data-rb="quote"></div></div>
 <div class="wrap">
   <header>
     <div class="top"><h1>Top Set <small id="sub"></small></h1><button id="refresh" class="refresh" aria-label="Refresh">↻</button></div>
@@ -1129,6 +1133,7 @@ function tickRest(){
   if (!r) { bar.hidden = true; document.body.classList.remove("resting"); return; }
   const left = Math.ceil((r.end - Date.now()) / 1000);
   bar.hidden = false; document.body.classList.add("resting");
+  const rq = document.getElementById("rb-q"); if (rq && !rq.textContent) rq.textContent = qNow || (qNow = qNext());
   document.getElementById("rb-ex").textContent = left > 0 ? `Rest · ${r.ex}` : "Rest done";
   document.getElementById("rb-t").textContent = left > 0 ? hms(left) : "Go";
   bar.classList.toggle("done", left <= 0);
@@ -1139,6 +1144,7 @@ setInterval(tickRest, 250);
 document.getElementById("restbar").addEventListener("click", e => {
   const b = e.target.closest("[data-rb]"); if (!b || !active || !active.rest) return;
   const r = active.rest, v = b.dataset.rb;
+  if (v === "quote") { showQuote(true); return; }
   if (v === "skip") active.rest = null;
   else { r.end = Math.max(Date.now(), r.end + (+v) * 1000); r.dur = Math.max(15, r.dur + (+v)); r.beeped = false; restmap[r.ex.toLowerCase()] = r.dur; wr("gl-rest-v1", restmap); }
   saveActive(); tickRest();
@@ -1507,10 +1513,10 @@ const qNext = () => { if (qPos >= qOrder.length) { qOrder = QUOTES.map((_, k) =>
 let qNow = "";
 function showQuote(adv){
   if (adv || !qNow) qNow = qNext();
-  const el = document.getElementById("quote"); if (!el) return;
-  el.classList.add("qfade"); setTimeout(() => { el.textContent = qNow; el.classList.remove("qfade"); }, adv ? 180 : 0);
+  ["quote", "rb-q"].forEach(id => { const el = document.getElementById(id); if (!el) return;
+    el.classList.add("qfade"); setTimeout(() => { el.textContent = qNow; el.classList.remove("qfade"); }, adv ? 180 : 0); });
 }
-setInterval(() => { if (active && document.getElementById("quote") && !document.hidden) showQuote(true); }, 20000);
+setInterval(() => { if (active && !document.hidden) showQuote(true); }, 20000);
 function renderActive(){
   const a = active, idle = Date.now() - lastActivity(a);
   const stale = idle > 4 * 3600e3 && a.items.some(it => it.sets.length);
@@ -1562,7 +1568,7 @@ function renderActive(){
     ${(a.cardio || []).length ? `<div class="sx"><div class="hint" style="font-weight:600">Cardio</div>${a.cardio.map((c, k) => `<div class="crow" style="border-top:0;padding:4px 0"><div><div class="x">${joinDot(ctype(c.type).label, distStr(c), tStr(c))}</div><div class="hint">${paceStr(c)}${c.hr ? ` · ${c.hr} bpm` : ""}</div></div><button class="linkbtn" data-act="acdel" data-k="${k}">Remove</button></div>`).join("")}</div>` : ""}
     ${a.cform ? `<div class="sx">${cardioForm("ac", false)}<div class="row2" style="margin-top:0"><button class="ghost" data-act="acancel">Cancel</button><button class="ghost" data-act="acsave">Add cardio</button></div></div>` : ""}
     <div class="sx"><div class="field"><label for="sadd">Add an exercise</label><div class="addex"><input id="sadd" data-ac="add" class="plain" placeholder="e.g. Face Pull" autocomplete="off"><button class="ghost" data-act="sadd">Add</button></div></div>${a.cform ? "" : `<button class="linkbtn" style="justify-self:start" data-act="acopen">+ Add cardio (run, row, SkiErg)</button>`}</div>
-    <div class="hint" style="margin-top:10px">RIR is optional: reps you had left in the tank. W = warm-up, picked automatically from lighter sets before your top weight.</div>
+    <div class="hint" style="margin-top:10px">RPE is optional: how hard the set was, 10 = max. W = warm-up, picked automatically from lighter sets before your top weight.</div>
     <div id="smsg" class="lf-msg" role="status"></div>
     <div class="row2"><button class="ghost" data-act="discard">Discard</button><button class="primary" data-act="finish">Finish workout</button></div>
   </section>`;
