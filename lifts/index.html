@@ -1464,6 +1464,75 @@ function feelBlock(rec, tmin){
     <div class="field"><label for="fnote">Notes</label><textarea id="fnote" data-act="fnote" rows="2" placeholder="Anything specific? e.g. elbow sore on squat set 3">${esc(rec.note || "")}</textarea></div>
   </div>`;
 }
+/* ---------- Session card for Strava: OVR, volume, best lifts ---------- */
+let SC = null;
+/* OVR (0-100) = weighted mean of the parts we can score for this session:
+   Plan 40% (share of planned exercises where enough sets met the target), Progress 40% (each exercise vs your usual: new best 100, above usual 85, in line 65, below 35),
+   Volume 20% (vs your average for this plan: 80 at average, 100 at +25% or more). Parts with no data are left out. */
+function sessionOvr(rec){
+  const parts = {}, P = (() => { try { return plannedInfo(); } catch(e) { return {}; } })();
+  const planned = rec.items.filter(it => it.plan && working(it.sets).length);
+  if (rec.wid && planned.length) {
+    const hits = planned.map(it => { const W = working(it.sets), su = isCable(it.ex) ? (W.find(x => x.setup) || {}).setup || "" : "", cn = su ? `${it.ex} · ${normSetup(su)}` : it.ex;
+      const e = (P[cn] || {sessions: []}).sessions.filter(x => x.d === rec.date).pop(); return e ? (e.hit ? 1 : 0) : null; }).filter(v => v !== null);
+    if (hits.length) parts.plan = Math.round(hits.reduce((a, v) => a + v, 0) / hits.length * 100);
+  }
+  const Q = liveQuality(rec), map = {best: 100, good: 85, "": 65, bad: 35};
+  const qs = Q ? Q.exs.filter(q => !/^First time/.test(q.label)).map(q => map[q.cls] ?? 65) : [];
+  if (qs.length) parts.progress = Math.round(qs.reduce((a, v) => a + v, 0) / qs.length);
+  const C = compareSession(rec);
+  if (C && C.avg && C.avg.vol) parts.volume = Math.round(Math.min(100, 80 * C.cur.vol / C.avg.vol));
+  const W = {plan: 40, progress: 40, volume: 20}; let tw = 0, t = 0;
+  for (const k in parts) { t += parts[k] * W[k]; tw += W[k]; }
+  return {ovr: tw ? Math.round(t / tw) : null, parts};
+}
+function drawSessionCard(rec){
+  const c = document.createElement("canvas"); c.width = 1080; c.height = 1350; const x = c.getContext("2d");
+  const DF = '"Barlow Condensed","Arial Narrow",sans-serif', BF = 'Barlow,system-ui,sans-serif', INK = "#171A19", MUTE = "#5E6663", PAPER = "#EEF0EE", ACC = "#B57F00", GOLD = "#F2B92B";
+  const fit = (t, w) => { let s2 = t; while (x.measureText(s2).width > w && s2.length > 4) s2 = s2.slice(0, -2); return s2 === t ? t : s2.trimEnd() + "…"; };
+  const S = summarize(rec.items), O = sessionOvr(rec), prs = prsFor(rec), tmin = mins(rec.end - rec.start);
+  const reps = rec.items.reduce((a, it) => a + working(it.sets).filter(z => !z.carry).reduce((b2, z) => b2 + z.reps, 0), 0);
+  x.fillStyle = PAPER; x.fillRect(0, 0, 1080, 1350); x.fillStyle = INK; x.fillRect(0, 0, 1080, 14); x.fillStyle = ACC; x.fillRect(0, 14, 1080, 6);
+  x.fillStyle = MUTE; x.font = `600 32px ${DF}`;
+  x.fillText(`${(document.title || "Top Set").toUpperCase()} · ${new Date(rec.start).toLocaleDateString("en-AU", {weekday: "short", day: "numeric", month: "short", year: "numeric"}).toUpperCase()} · ${tmin} MIN`, 72, 96);
+  x.fillStyle = INK; x.font = `700 104px ${DF}`; x.fillText(fit(rec.name.replace(/^\w+day:\s*/, "").toUpperCase(), 940), 66, 198);
+  // OVR block
+  x.fillStyle = INK; x.fillRect(64, 240, 330, 300);
+  x.fillStyle = GOLD; x.font = `700 34px ${DF}`; x.fillText("OVR", 96, 292);
+  x.fillStyle = "#FFFFFF"; x.font = `700 200px ${DF}`; x.textAlign = "center"; x.fillText(O.ovr == null ? "—" : String(O.ovr), 229, 490); x.textAlign = "left";
+  [["Plan", "plan"], ["Progress", "progress"], ["Volume", "volume"]].forEach(([l, k], i) => {
+    const y = 290 + i * 86, v = O.parts[k];
+    x.fillStyle = INK; x.font = `600 32px ${BF}`; x.fillText(l, 440, y);
+    x.textAlign = "right"; x.font = `700 32px ${BF}`; x.fillText(v == null ? "—" : String(v), 1008, y); x.textAlign = "left";
+    x.fillStyle = "#D5DAD7"; x.fillRect(440, y + 16, 568, 16); if (v != null) { x.fillStyle = v >= 80 ? ACC : INK; x.fillRect(440, y + 16, 568 * v / 100, 16); }
+  });
+  // stats row
+  [[Math.round(S.vol).toLocaleString("en-AU"), "kg volume", 72], [String(S.sets), "working sets", 380], [String(reps), "reps", 600], [rec.srpe ? String(rec.srpe) : "—", "session RPE", 800]].forEach(([v, l, cx]) => {
+    x.fillStyle = INK; x.font = `700 84px ${DF}`; x.fillText(v, cx, 640); x.fillStyle = MUTE; x.font = `500 26px ${BF}`; x.fillText(l, cx, 678);
+  });
+  x.fillStyle = "#D5DAD7"; x.fillRect(72, 708, 936, 2);
+  // best lifts
+  x.fillStyle = INK; x.font = `700 44px ${DF}`; x.fillText("BEST LIFTS", 72, 772);
+  const rows = rec.items.map(it => { const W = working(it.sets).filter(z => !z.bw && z.kg && !z.carry); if (!W.length) return null;
+      const top = W.reduce((a, z) => e1(z) > e1(a) ? z : a, W[0]); return {ex: it.ex, top, e: e1(top), ph: W.some(z => z.ph), pr: prs.some(p => p.ex === it.ex)}; })
+    .filter(Boolean).sort((a, b) => (b.pr - a.pr) || (b.e - a.e)).slice(0, 4);
+  let y = 840;
+  rows.forEach(r => {
+    x.fillStyle = INK; x.font = `600 36px ${BF}`; x.fillText(fit(r.ex, 470), 72, y);
+    if (r.pr) { x.fillStyle = ACC; x.fillRect(72, y + 14, 150, 34); x.fillStyle = "#FFFFFF"; x.font = `700 24px ${DF}`; x.fillText("NEW BEST", 86, y + 40); }
+    x.fillStyle = INK; x.font = `700 56px ${DF}`; x.textAlign = "right";
+    x.fillText(`${num(r.top.kg)}${r.ph ? "/hand" : ""} × ${r.top.reps}${r.top.rpe != null ? ` @${r.top.rpe}` : ""}`, 1008, y + 8);
+    x.fillStyle = MUTE; x.font = `500 24px ${BF}`; x.fillText(r.top.reps > 1 && !r.ph ? `est. 1RM ${num(r.e)} kg` : "", 1008, y + 42); x.textAlign = "left";
+    y += 88;
+  });
+  if (!rows.length) { x.fillStyle = MUTE; x.font = `500 30px ${BF}`; x.fillText("No weighted sets logged.", 72, y); }
+  // body parts + quote + footer
+  x.fillStyle = MUTE; x.font = `500 28px ${BF}`; x.fillText(fit("Sets: " + S.bp.slice(0, 5).map(b2 => `${b2.g} ${num(b2.sets)}`).join(" · "), 936), 72, 1316 - 96);
+  x.fillStyle = INK; x.font = `italic 500 28px ${BF}`;
+  const qq = [qNow || qNext(), ...QUOTES].find(q => x.measureText("“" + q + "”").width <= 936) || QUOTES[4]; x.fillText("“" + qq + "”", 72, 1316 - 50);
+  x.fillStyle = MUTE; x.font = `500 22px ${BF}`; x.fillText("OVR = plan 40% · progress vs your usual 40% · volume vs your average 20%", 72, 1316);
+  return c;
+}
 function renderSummary(rec){
   const S = summarize(rec.items), mx = Math.max(...S.bp.map(b => b.sets), 1), Q = liveQuality(rec), C = compareSession(rec);
   const cardio = rec.cardio || [];
@@ -1492,6 +1561,8 @@ function renderSummary(rec){
     ${prsFor(rec).map(pb => { const r = rankOf(pb.ex); return `<div class="rank" style="margin-top:10px"><div class="rank-top"><span><b>New best</b> · ${esc(pb.ex)}</span>${r && r.tier ? `<span class="tier">${r.tier}</span>` : ""}</div><div class="meta" style="margin:0">${esc(pb.txt)}</div></div>`; }).join("")}
     ${rec.offerSave && !plans.some(p => p.fromSid === rec.id) && rec.items.length ? `<div class="sec"><h3>Save as a plan</h3><div class="addex"><input id="sp-name" class="plain" placeholder="Name, e.g. Push Day"><button class="ghost" data-act="saveplan" data-sid="${rec.id}">Save</button></div><div class="hint" style="margin-top:4px">Adds it to Workouts so you can pick it on another day.</div></div>` : ""}
     <div class="row2"><button class="ghost" data-act="copysum" data-sid="${rec.id}">Copy summary</button><button class="ghost" data-act="delsess" data-sid="${rec.id}">Delete workout</button></div>
+    <button class="primary" style="margin-top:8px;width:100%" data-act="sesscard" data-sid="${rec.id}">Share card (Strava)</button>
+    <div id="sc-box" hidden style="margin-top:10px"><img id="sc-img" alt="Workout card" style="width:100%;border-radius:12px;border:1px solid var(--line,#ccc)"><button class="ghost" style="margin-top:8px;width:100%" data-act="sc-share">Save or share image</button><div class="hint" id="sc-msg">Save it to Photos, then in Strava open the activity, tap Edit, and add the photo.</div></div>
     <textarea id="copybox" class="plain" style="margin-top:8px;min-height:120px" hidden readonly></textarea>
     <div id="copymsg" class="lf-msg" role="status"></div>
   </section>`;
@@ -1663,6 +1734,15 @@ function sessClick(e){
   else if (act === "acancel") { active.cform = false; saveActive(); render(); }
   else if (act === "acsave") { const c = readCardio("ac"); if (!c) return; active.cardio = active.cardio || []; c.ts = Date.now(); active.cardio.push(c); active.cform = false; saveActive(); render(); }
   else if (act === "acdel") { active.cardio.splice(+b.dataset.k, 1); saveActive(); render(); }
+  else if (act === "sesscard") { const rec = wsess.find(x => x.id === b.dataset.sid); if (!rec) return;
+    const go = () => { const c = drawSessionCard(rec); SC = {c, url: c.toDataURL("image/png"), name: `top-set-${rec.date}-${(rec.wid || "workout").toLowerCase()}.png`};
+      document.getElementById("sc-img").src = SC.url; document.getElementById("sc-box").hidden = false; };
+    (document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve()).then(go, go); }
+  else if (act === "sc-share") { if (!SC) return; const m = document.getElementById("sc-msg");
+    const bin = atob(SC.url.split(",")[1]), u8 = new Uint8Array(bin.length); for (let k = 0; k < bin.length; k++) u8[k] = bin.charCodeAt(k);
+    const f = new File([u8], SC.name, {type: "image/png"});
+    if (navigator.canShare?.({files: [f]})) { navigator.share({files: [f]}).then(() => { if (m) m.textContent = "Shared. Choose Save Image to keep it in Photos, then add it to the activity in Strava."; }, () => {}); }
+    else { const a = document.createElement("a"); a.href = SC.url; a.download = SC.name; document.body.appendChild(a); a.click(); a.remove(); } }
   else if (act === "copysum") {
     const rec = wsess.find(x => x.id === b.dataset.sid), txt = summaryText(rec), m = document.getElementById("copymsg");
     const fallback = () => { const t = document.getElementById("copybox"); t.hidden = false; t.value = txt; t.focus(); t.select(); m.textContent = "Select all and copy, then paste it into Claude."; };
