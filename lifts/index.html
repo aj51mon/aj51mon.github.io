@@ -1488,49 +1488,47 @@ function sessionOvr(rec){
 }
 function drawSessionCard(rec){
   const c = document.createElement("canvas"); c.width = 1080; c.height = 1350; const x = c.getContext("2d");
-  const DF = '"Barlow Condensed","Arial Narrow",sans-serif', BF = 'Barlow,system-ui,sans-serif', INK = "#171A19", MUTE = "#5E6663", PAPER = "#EEF0EE", ACC = "#B57F00", GOLD = "#F2B92B";
+  const DF = '"Barlow Condensed","Arial Narrow",sans-serif', BF = 'Barlow,system-ui,sans-serif', INK = "#171A19", MUTE = "#5E6663", PAPER = "#EEF0EE", ACC = "#B57F00", LINE = "#D5DAD7";
   const fit = (t, w) => { let s2 = t; while (x.measureText(s2).width > w && s2.length > 4) s2 = s2.slice(0, -2); return s2 === t ? t : s2.trimEnd() + "…"; };
-  const S = summarize(rec.items), O = sessionOvr(rec), prs = prsFor(rec), tmin = mins(rec.end - rec.start);
-  const reps = rec.items.reduce((a, it) => a + working(it.sets).filter(z => !z.carry).reduce((b2, z) => b2 + z.reps, 0), 0);
+  const S = summarize(rec.items), tmin = mins(rec.end - rec.start), prs = prsFor(rec), GREEN = "#2F7D4F";
+  // header: type of workout, then the date
   x.fillStyle = PAPER; x.fillRect(0, 0, 1080, 1350); x.fillStyle = INK; x.fillRect(0, 0, 1080, 14); x.fillStyle = ACC; x.fillRect(0, 14, 1080, 6);
-  x.fillStyle = MUTE; x.font = `600 32px ${DF}`;
-  x.fillText(`${(document.title || "Top Set").toUpperCase()} · ${new Date(rec.start).toLocaleDateString("en-AU", {weekday: "short", day: "numeric", month: "short", year: "numeric"}).toUpperCase()} · ${tmin} MIN`, 72, 96);
-  x.fillStyle = INK; x.font = `700 104px ${DF}`; x.fillText(fit(rec.name.replace(/^\w+day:\s*/, "").toUpperCase(), 940), 66, 198);
-  // OVR block
-  x.fillStyle = INK; x.fillRect(64, 240, 330, 300);
-  x.fillStyle = GOLD; x.font = `700 34px ${DF}`; x.fillText("OVR", 96, 292);
-  x.fillStyle = "#FFFFFF"; x.font = `700 200px ${DF}`; x.textAlign = "center"; x.fillText(O.ovr == null ? "—" : String(O.ovr), 229, 490); x.textAlign = "left";
-  [["Plan", "plan"], ["Progress", "progress"], ["Volume", "volume"]].forEach(([l, k], i) => {
-    const y = 290 + i * 86, v = O.parts[k];
-    x.fillStyle = INK; x.font = `600 32px ${BF}`; x.fillText(l, 440, y);
-    x.textAlign = "right"; x.font = `700 32px ${BF}`; x.fillText(v == null ? "—" : String(v), 1008, y); x.textAlign = "left";
-    x.fillStyle = "#D5DAD7"; x.fillRect(440, y + 16, 568, 16); if (v != null) { x.fillStyle = v >= 80 ? ACC : INK; x.fillRect(440, y + 16, 568 * v / 100, 16); }
+  x.fillStyle = ACC; x.font = `700 40px ${DF}`; x.fillText(fit(rec.name.replace(/^\w+day:\s*/, "").toUpperCase(), 936), 72, 100);
+  x.fillStyle = INK; x.font = `700 112px ${DF}`;
+  x.fillText(new Date(rec.start).toLocaleDateString("en-AU", {weekday: "short", day: "numeric", month: "short", year: "numeric"}).replace(/,/g, "").toUpperCase(), 66, 210);
+  // stats
+  [[Math.round(S.vol).toLocaleString("en-AU"), "kg volume", 72], [String(S.sets), "working sets", 480], [String(tmin), "min trained", 770]].forEach(([v, l, cx]) => {
+    x.fillStyle = INK; x.font = `700 96px ${DF}`; x.fillText(v, cx, 340); x.fillStyle = MUTE; x.font = `500 28px ${BF}`; x.fillText(l, cx, 380);
   });
-  // stats row
-  [[Math.round(S.vol).toLocaleString("en-AU"), "kg volume", 72], [String(S.sets), "working sets", 380], [String(reps), "reps", 600], [rec.srpe ? String(rec.srpe) : "—", "session RPE", 800]].forEach(([v, l, cx]) => {
-    x.fillStyle = INK; x.font = `700 84px ${DF}`; x.fillText(v, cx, 640); x.fillStyle = MUTE; x.font = `500 26px ${BF}`; x.fillText(l, cx, 678);
+  x.fillStyle = LINE; x.fillRect(72, 414, 936, 2);
+  // body parts: volume per body part
+  x.fillStyle = INK; x.font = `700 44px ${DF}`; x.fillText("BODY PARTS WORKED", 72, 480);
+  const bp = S.bp.slice(0, 6), mxs = Math.max(...bp.map(b2 => b2.sets || 0), 1);
+  let y = 536;
+  bp.forEach(b2 => {
+    x.fillStyle = INK; x.font = `600 30px ${BF}`; x.fillText(b2.g, 72, y);
+    x.textAlign = "right"; x.fillStyle = MUTE; x.font = `500 28px ${BF}`; x.fillText(`${b2.kg ? Math.round(b2.kg).toLocaleString("en-AU") + " kg · " : ""}${num(b2.sets)} set${b2.sets === 1 ? "" : "s"}`, 1008, y); x.textAlign = "left";
+    x.fillStyle = LINE; x.fillRect(72, y + 12, 936, 12); x.fillStyle = ACC; x.fillRect(72, y + 12, 936 * (b2.sets || 0) / mxs, 12);
+    y += 66;
   });
-  x.fillStyle = "#D5DAD7"; x.fillRect(72, 708, 936, 2);
-  // best lifts
-  x.fillStyle = INK; x.font = `700 44px ${DF}`; x.fillText("BEST LIFTS", 72, 772);
-  const rows = rec.items.map(it => { const W = working(it.sets).filter(z => !z.bw && z.kg && !z.carry); if (!W.length) return null;
-      const top = W.reduce((a, z) => e1(z) > e1(a) ? z : a, W[0]); return {ex: it.ex, top, e: e1(top), ph: W.some(z => z.ph), pr: prs.some(p => p.ex === it.ex)}; })
-    .filter(Boolean).sort((a, b) => (b.pr - a.pr) || (b.e - a.e)).slice(0, 4);
-  let y = 840;
-  rows.forEach(r => {
-    x.fillStyle = INK; x.font = `600 36px ${BF}`; x.fillText(fit(r.ex, 470), 72, y);
-    if (r.pr) { x.fillStyle = ACC; x.fillRect(72, y + 14, 150, 34); x.fillStyle = "#FFFFFF"; x.font = `700 24px ${DF}`; x.fillText("NEW BEST", 86, y + 40); }
-    x.fillStyle = INK; x.font = `700 56px ${DF}`; x.textAlign = "right";
-    x.fillText(`${num(r.top.kg)}${r.ph ? "/hand" : ""} × ${r.top.reps}${r.top.rpe != null ? ` @${r.top.rpe}` : ""}`, 1008, y + 8);
-    x.fillStyle = MUTE; x.font = `500 24px ${BF}`; x.fillText(r.top.reps > 1 && !r.ph ? `est. 1RM ${num(r.e)} kg` : "", 1008, y + 42); x.textAlign = "left";
-    y += 88;
+  y += 6; x.fillStyle = LINE; x.fillRect(72, y, 936, 2);
+  // top set from each exercise
+  y += 66; x.fillStyle = INK; x.font = `700 44px ${DF}`; x.fillText("TOP SETS", 72, y);
+  const rows = rec.items.map(it => { const W = working(it.sets); if (!W.length) return null;
+      const carry = W.some(z => z.carry), bw = W.every(z => z.bw);
+      const top = bw ? W.reduce((a, z) => z.reps > a.reps ? z : a, W[0]) : carry ? W.reduce((a, z) => (z.kg || 0) > (a.kg || 0) ? z : a, W[0]) : W.filter(z => !z.bw && z.kg).reduce((a, z) => e1(z) > e1(a) ? z : a, W.filter(z => !z.bw && z.kg)[0] || W[0]);
+      const txt = bw ? `BW × ${top.reps}` : carry ? `${num(top.kg)} kg × ${Math.round(top.dist || 0)} m` : `${num(top.kg)} kg${W.some(z => z.ph) ? "/hand" : ""} × ${top.reps}`;
+      const pb = prs.find(p => p.ex === it.ex), m = pb && (pb.txt.match(/Heaviest[^:]*: [\d.]+ kg \(\+([\d.]+) kg\)/) || pb.txt.match(/Est\. 1RM [\d.]+ kg \(\+([\d.]+) kg\)/));
+      const pr = pb ? (/Heaviest/.test(pb.txt) ? `PR · heaviest +${m ? m[1] : ""} kg` : `PR · est. 1RM +${m ? m[1] : ""} kg`) : "";
+      return {ex: it.ex, txt, pr}; }).filter(Boolean);
+  const room = 1300 - (y + 20), rh = Math.max(46, Math.min(70, Math.floor(room / Math.max(rows.length, 1))));
+  y += rh - 6;
+  rows.slice(0, Math.floor(room / rh)).forEach(r => {
+    x.fillStyle = INK; x.font = `600 ${Math.min(32, rh - 22)}px ${BF}`; const nm = fit(r.ex, r.pr ? 400 : 560); x.fillText(nm, 72, y);
+    if (r.pr) { const nx = 72 + x.measureText(nm).width + 14; x.fillStyle = GREEN; x.font = `700 ${Math.min(22, rh - 30)}px ${BF}`; x.fillText(r.pr, nx, y); }
+    x.fillStyle = INK; x.textAlign = "right"; x.font = `700 ${Math.min(48, rh - 8)}px ${DF}`; x.fillText(r.txt, 1008, y); x.textAlign = "left";
+    y += rh;
   });
-  if (!rows.length) { x.fillStyle = MUTE; x.font = `500 30px ${BF}`; x.fillText("No weighted sets logged.", 72, y); }
-  // body parts + quote + footer
-  x.fillStyle = MUTE; x.font = `500 28px ${BF}`; x.fillText(fit("Sets: " + S.bp.slice(0, 5).map(b2 => `${b2.g} ${num(b2.sets)}`).join(" · "), 936), 72, 1316 - 96);
-  x.fillStyle = INK; x.font = `italic 500 28px ${BF}`;
-  const qq = [qNow || qNext(), ...QUOTES].find(q => x.measureText("“" + q + "”").width <= 936) || QUOTES[4]; x.fillText("“" + qq + "”", 72, 1316 - 50);
-  x.fillStyle = MUTE; x.font = `500 22px ${BF}`; x.fillText("OVR = plan 40% · progress vs your usual 40% · volume vs your average 20%", 72, 1316);
   return c;
 }
 function renderSummary(rec){
