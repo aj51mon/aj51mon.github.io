@@ -1487,51 +1487,106 @@ function sessionOvr(rec){
   for (const k in parts) { t += parts[k] * W[k]; tw += W[k]; }
   return {ovr: tw ? Math.round(t / tw) : null, parts};
 }
+/* main lift of a session: first barbell main lift with weighted working sets, else the first weighted lift */
+function mainLiftOf(rec){
+  const its = rec.items.filter(it => working(it.sets).some(z => !z.bw && z.kg && !z.carry));
+  return its.find(it => isBarbellMain(it.ex)) || its[0] || null;
+}
+function topGroup(sets){ const W = working(sets).filter(z => !z.bw && z.kg && !z.carry); if (!W.length) return null;
+  const top = Math.max(...W.map(z => z.kg)), at = W.filter(z => Math.abs(z.kg - top) < 0.01); return {top, at, rpes: at.map(z => z.rpe).filter(v => v != null)}; }
+function liftStory(rec, it){
+  const g = topGroup(it.sets), prev = wsess.filter(r => r.id !== rec.id && r.start < rec.start && (!rec.wid || r.wid === rec.wid) && r.items.some(x => x.ex === it.ex)).sort((a, b) => b.start - a.start)[0];
+  if (!g) return ""; if (!prev) return "First time on this plan";
+  const pg = topGroup(prev.items.find(x => x.ex === it.ex).sets); if (!pg) return "";
+  const day = DAYS[new Date(prev.date + "T12:00:00").getDay()];
+  const rng = a => a.length ? (Math.min(...a) === Math.max(...a) ? `${Math.min(...a)}` : `${Math.min(...a)}–${Math.max(...a)}`) : "";
+  if (g.top > pg.top + 0.01) return `+${num(g.top - pg.top)} kg on last ${day}`;
+  if (g.top < pg.top - 0.01) return `${num(pg.top - g.top)} kg lighter than last ${day}`;
+  const r1 = g.at.reduce((a, z) => a + z.reps, 0), r0 = pg.at.reduce((a, z) => a + z.reps, 0);
+  if (r1 > r0) return `Same weight, +${r1 - r0} rep${r1 - r0 === 1 ? "" : "s"} on last ${day}`;
+  if (r1 < r0) return `Same weight, ${r0 - r1} rep${r0 - r1 === 1 ? "" : "s"} short of last ${day}`;
+  const a1 = g.rpes.length ? g.rpes.reduce((a, v) => a + v, 0) / g.rpes.length : null, a0 = pg.rpes.length ? pg.rpes.reduce((a, v) => a + v, 0) / pg.rpes.length : null;
+  if (a1 != null && a0 != null && a1 < a0 - 0.2) return `Same weight, easier: RPE ${rng(g.rpes)} (was ${rng(pg.rpes)})`;
+  if (a1 != null && a0 != null && a1 > a0 + 0.2) return `Same weight, harder: RPE ${rng(g.rpes)} (was ${rng(pg.rpes)})`;
+  return `Matched last ${day}`;
+}
 function drawSessionCard(rec){
   const c = document.createElement("canvas"); c.width = 1080; c.height = 1350; const x = c.getContext("2d");
-  const DF = '"Barlow Condensed","Arial Narrow",sans-serif', BF = 'Barlow,system-ui,sans-serif', INK = "#171A19", MUTE = "#5E6663", PAPER = "#EEF0EE", ACC = "#B57F00", LINE = "#D5DAD7";
+  const DF = '"Barlow Condensed","Arial Narrow",sans-serif', BF = 'Barlow,system-ui,sans-serif', INK = "#171A19", MUTE = "#5E6663", PAPER = "#EEF0EE", ACC = "#B57F00", LINE = "#D5DAD7", GREEN = "#2F7D4F", GOLD = "#F2B92B";
   const fit = (t, w) => { let s2 = t; while (x.measureText(s2).width > w && s2.length > 4) s2 = s2.slice(0, -2); return s2 === t ? t : s2.trimEnd() + "…"; };
-  const S = summarize(rec.items), tmin = mins(rec.end - rec.start), prs = prsFor(rec), GREEN = "#2F7D4F";
-  // header: type of workout, then the date
+  const S = summarize(rec.items), tmin = mins(rec.end - rec.start), prs = prsFor(rec), M = mainLiftOf(rec);
   x.fillStyle = PAPER; x.fillRect(0, 0, 1080, 1350); x.fillStyle = INK; x.fillRect(0, 0, 1080, 14); x.fillStyle = ACC; x.fillRect(0, 14, 1080, 6);
-  x.fillStyle = ACC; x.font = `700 40px ${DF}`; x.fillText(fit(rec.name.replace(/^\w+day:\s*/, "").toUpperCase(), 936), 72, 100);
-  x.fillStyle = INK; x.font = `700 112px ${DF}`;
-  x.fillText(new Date(rec.start).toLocaleDateString("en-AU", {weekday: "short", day: "numeric", month: "short", year: "numeric"}).replace(/,/g, "").toUpperCase(), 66, 210);
-  // stats
-  [[Math.round(S.vol).toLocaleString("en-AU"), "kg volume", 72], [String(S.sets), "working sets", 480], [String(tmin), "min trained", 770]].forEach(([v, l, cx]) => {
-    x.fillStyle = INK; x.font = `700 96px ${DF}`; x.fillText(v, cx, 340); x.fillStyle = MUTE; x.font = `500 28px ${BF}`; x.fillText(l, cx, 380);
+  // header
+  x.fillStyle = ACC; x.font = `700 42px ${DF}`;
+  x.fillText(fit(`${rec.name.replace(/^\w+day:\s*/, "").toUpperCase()} · ${new Date(rec.start).toLocaleDateString("en-AU", {weekday: "short", day: "numeric", month: "short", year: "numeric"}).replace(/,/g, "").toUpperCase()}`, 936), 72, 96);
+  // hero: main lift
+  let y = 130;
+  x.fillStyle = INK; x.fillRect(48, y, 984, 540);
+  if (M) {
+    const g = topGroup(M.sets), same = g.at.every(z => z.reps === g.at[0].reps), ph = M.sets.some(z => z.ph);
+    x.fillStyle = GOLD; x.font = `700 44px ${DF}`; x.fillText(fit(M.ex.toUpperCase(), 900), 90, y + 70);
+    const hero = `${num(g.top)}${ph ? "/hand" : " kg"} × ${same ? `${g.at[0].reps}${g.at.length > 1 ? " × " + g.at.length : ""}` : g.at.map(z => z.reps).join("/")}`;
+    let fs = 140; x.font = `700 ${fs}px ${DF}`; while (x.measureText(hero).width > 900 && fs > 60) { fs -= 4; x.font = `700 ${fs}px ${DF}`; }
+    x.fillStyle = "#FFFFFF"; x.fillText(hero, 84, y + 210);
+    x.fillStyle = "#D9DEDB"; x.font = `500 36px ${BF}`; x.fillText(fit(liftStory(rec, M), 900), 90, y + 268);
+    // trend: best est. 1RM per day, last 12 weeks
+    const from = iso(new Date(new Date(rec.date + "T12:00:00") - 84 * 864e5)), byD = {};
+    /* same plan only: Monday's 4-rep sets and Thursday's 8-rep sets give different est. 1RMs, so mixing them makes the line zigzag */
+    const planSids = rec.wid ? new Set(wsess.filter(r => r.wid === rec.wid).map(r => r.id)) : null;
+    log.filter(l => l.ex === M.ex && !l.bw && l.kg && !l.carry && l.wu !== true && l.date >= from && l.date <= rec.date && (!planSids || planSids.has(l.sid))).forEach(l => { const v = e1(l); if (!byD[l.date] || v > byD[l.date]) byD[l.date] = v; });
+    const pts = Object.entries(byD).sort((a, b) => a[0] < b[0] ? -1 : 1);
+    const gx = 90, gy = y + 320, gw = 900, gh = 170;
+    x.fillStyle = "#9AA39F"; x.font = `500 26px ${BF}`; x.fillText(`Est. 1RM · ${rec.wid ? `${rec.name.replace(/^\w+day:\s*/, "")} sessions, ` : ""}last 12 weeks`, gx, gy);
+    if (pts.length >= 2) {
+      const vs = pts.map(p => p[1]), lo = Math.min(...vs), hi = Math.max(...vs), pad = Math.max(2, (hi - lo) * 0.15);
+      const t0 = new Date(pts[0][0] + "T12:00:00").getTime(), t1 = new Date(rec.date + "T12:00:00").getTime();
+      const X = d => gx + (new Date(d + "T12:00:00").getTime() - t0) / Math.max(1, t1 - t0) * (gw - 210), Y = v => gy + 30 + (1 - (v - lo + pad) / (hi - lo + 2 * pad)) * (gh - 40);
+      x.strokeStyle = "#4A524F"; x.lineWidth = 2; x.beginPath(); x.moveTo(gx, gy + gh - 4); x.lineTo(gx + gw - 210, gy + gh - 4); x.stroke();
+      x.strokeStyle = GOLD; x.lineWidth = 5; x.lineJoin = "round"; x.beginPath(); pts.forEach((p, k) => k ? x.lineTo(X(p[0]), Y(p[1])) : x.moveTo(X(p[0]), Y(p[1]))); x.stroke();
+      x.fillStyle = GOLD; pts.forEach(p => { x.beginPath(); x.arc(X(p[0]), Y(p[1]), 6, 0, 7); x.fill(); });
+      const last = pts[pts.length - 1]; x.fillStyle = "#FFFFFF"; x.beginPath(); x.arc(X(last[0]), Y(last[1]), 11, 0, 7); x.fill();
+      x.fillStyle = "#FFFFFF"; x.font = `700 52px ${DF}`; x.textAlign = "right"; x.fillText(`${num(Math.round(last[1] * 2) / 2)} kg`, gx + gw, gy + 80);
+      const d = Math.round((last[1] - pts[0][1]) * 2) / 2; x.font = `600 26px ${BF}`;
+      if (Math.abs(d) >= 0.5) { x.fillStyle = d > 0 ? "#7FD3A0" : "#E8A0A0"; x.fillText(`${d > 0 ? "+" : "−"}${num(Math.abs(d))} kg since ${fmtD(pts[0][0])}`, gx + gw, gy + 116); }
+      else { x.fillStyle = "#9AA39F"; x.fillText(`level since ${fmtD(pts[0][0])}`, gx + gw, gy + 116); }
+      x.textAlign = "left";
+    } else { x.fillStyle = "#9AA39F"; x.font = `500 30px ${BF}`; x.fillText("Trend shows after a second session of this plan.", gx, gy + 70); }
+  } else { x.fillStyle = "#FFFFFF"; x.font = `700 90px ${DF}`; x.fillText("WORKOUT", 90, y + 200); }
+  y += 540;
+  // totals
+  y += 104;
+  [[Math.round(S.vol).toLocaleString("en-AU"), "kg volume", 72], [String(S.sets), "working sets", 470], [String(tmin), "min trained", 770]].forEach(([v, l, cx]) => {
+    x.fillStyle = INK; x.font = `700 84px ${DF}`; x.fillText(v, cx, y); x.fillStyle = MUTE; x.font = `500 26px ${BF}`; x.fillText(l, cx, y + 36);
   });
-  x.fillStyle = LINE; x.fillRect(72, 414, 936, 2);
-  // body parts: volume per body part
-  x.fillStyle = INK; x.font = `700 44px ${DF}`; x.fillText("BODY PARTS WORKED", 72, 480);
-  const bp = S.bp.slice(0, 6), mxs = Math.max(...bp.map(b2 => b2.sets || 0), 1);
-  const nRows = rec.items.filter(it => working(it.sets).length).length + (rec.cardio || []).length, bpStep = nRows > 7 ? 56 : 66;
-  let y = 536;
-  bp.forEach(b2 => {
-    x.fillStyle = INK; x.font = `600 30px ${BF}`; x.fillText(b2.g, 72, y);
-    x.textAlign = "right"; x.fillStyle = MUTE; x.font = `500 28px ${BF}`; x.fillText(`${b2.kg ? Math.round(b2.kg).toLocaleString("en-AU") + " kg · " : ""}${num(b2.sets)} set${b2.sets === 1 ? "" : "s"}`, 1008, y); x.textAlign = "left";
-    x.fillStyle = LINE; x.fillRect(72, y + 12, 936, 12); x.fillStyle = ACC; x.fillRect(72, y + 12, 936 * (b2.sets || 0) / mxs, 12);
-    y += bpStep;
-  });
-  y += 6; x.fillStyle = LINE; x.fillRect(72, y, 936, 2);
-  // top set from each exercise
-  y += 66; x.fillStyle = INK; x.font = `700 44px ${DF}`; x.fillText("TOP SETS", 72, y);
-  const rows = rec.items.map(it => { const W = working(it.sets); if (!W.length) return null;
-      const carry = W.some(z => z.carry), bw = W.every(z => z.bw);
-      const top = bw ? W.reduce((a, z) => z.reps > a.reps ? z : a, W[0]) : carry ? W.reduce((a, z) => (z.kg || 0) > (a.kg || 0) ? z : a, W[0]) : W.filter(z => !z.bw && z.kg).reduce((a, z) => e1(z) > e1(a) ? z : a, W.filter(z => !z.bw && z.kg)[0] || W[0]);
-      const txt = bw ? `BW × ${top.reps}` : carry ? `${num(top.kg)} kg × ${Math.round(top.dist || 0)} m` : `${num(top.kg)} kg${W.some(z => z.ph) ? "/hand" : ""} × ${top.reps}`;
-      const pb = prs.find(p => p.ex === it.ex), m = pb && (pb.txt.match(/Heaviest[^:]*: [\d.]+ kg \(\+([\d.]+) kg\)/) || pb.txt.match(/Est\. 1RM [\d.]+ kg \(\+([\d.]+) kg\)/));
-      const pr = pb ? (/Heaviest/.test(pb.txt) ? `PR · heaviest +${m ? m[1] : ""} kg` : `PR · est. 1RM +${m ? m[1] : ""} kg`) : "";
-      return {ex: it.ex, txt, pr}; }).filter(Boolean)
-    .concat((rec.cardio || []).map(cd => ({ex: `${ctype(cd.type).label} (cardio)`, txt: joinDot(distStr(cd), tStr(cd)) + (cd.secs > 0 && paceStr(cd) ? ` · ${paceStr(cd)}` : ""), pr: ""})));
-  const room = 1300 - (y + 20), rh = Math.max(42, Math.min(70, Math.floor(room / Math.max(rows.length, 1))));
-  y += rh - 6;
-  rows.slice(0, Math.floor(room / rh)).forEach(r => {
-    x.fillStyle = INK; x.font = `600 ${Math.min(32, rh - 22)}px ${BF}`; const nm = fit(r.ex, r.pr ? 400 : 560); x.fillText(nm, 72, y);
-    if (r.pr) { const nx = 72 + x.measureText(nm).width + 14; x.fillStyle = GREEN; x.font = `700 ${Math.min(22, rh - 30)}px ${BF}`; x.fillText(r.pr, nx, y); }
-    x.fillStyle = INK; x.textAlign = "right"; x.font = `700 ${Math.min(48, rh - 8)}px ${DF}`; x.fillText(r.txt, 1008, y); x.textAlign = "left";
-    y += rh;
-  });
+  y += 36;
+  // PRs
+  const prRows = prs.slice(0, 2).map(p => { const it = rec.items.find(z => z.ex === p.ex), g = it && topGroup(it.sets);
+    const m = p.txt.match(/Heaviest[^:]*: [\d.]+ kg \(\+([\d.]+) kg\)/) || p.txt.match(/Est\. 1RM [\d.]+ kg \(\+([\d.]+) kg\)/);
+    return `PR  ${p.ex}${g ? ` ${num(g.top)} × ${g.at[0].reps}` : ""}${m ? ` (${/Heaviest/.test(p.txt) ? "heaviest" : "est. 1RM"} +${m[1]} kg)` : ""}`; });
+  y += 18;
+  prRows.forEach(t => { y += 50; x.fillStyle = GREEN; x.font = `700 32px ${BF}`; x.fillText(fit(t, 936), 72, y); });
+  // this week
+  y += 78; x.fillStyle = MUTE; x.font = `600 26px ${BF}`; x.fillText("THIS WEEK", 72, y); y += 56;
+  const mon = monday(new Date(rec.date + "T12:00:00"));
+  for (let k = 0; k < 7; k++) {
+    const d = iso(new Date(mon.getTime() + k * 864e5)), lift = wsess.some(r => r.date === d && r.items && r.items.length), car = clog.some(cd => cd.date === d);
+    const bx = 72 + k * 134, by = y - 20;
+    x.fillStyle = lift ? INK : car ? GOLD : "#FFFFFF"; x.strokeStyle = d === rec.date ? ACC : LINE; x.lineWidth = d === rec.date ? 5 : 2;
+    x.beginPath(); x.roundRect ? x.roundRect(bx, by, 118, 56, 10) : x.rect(bx, by, 118, 56); x.fill(); x.stroke();
+    x.fillStyle = lift ? "#FFFFFF" : INK; x.font = `700 30px ${DF}`; x.textAlign = "center"; x.fillText("MTWTFSS"[k], bx + 59, by + 39); x.textAlign = "left";
+  }
+  x.font = `500 22px ${BF}`; x.fillStyle = INK; x.fillRect(72, y + 50, 18, 18); x.fillStyle = MUTE; x.fillText("lifting", 98, y + 66);
+  x.fillStyle = GOLD; x.fillRect(190, y + 50, 18, 18); x.fillStyle = MUTE; x.fillText("cardio only", 216, y + 66);
+  // everything else, small
+  y += 130; x.fillStyle = LINE; x.fillRect(72, y - 52, 936, 2);
+  const rest = rec.items.filter(it => it !== M).map(it => { const W = working(it.sets); if (!W.length) return null;
+      const carry = W.some(z => z.carry), bw = W.every(z => z.bw), g = topGroup(it.sets);
+      return `${it.ex} ${bw ? `BW×${Math.max(...W.map(z => z.reps))}` : carry ? `${num(Math.max(...W.map(z => z.kg || 0)))}kg×${Math.round(Math.max(...W.map(z => z.dist || 0)))}m` : g ? `${num(g.top)}${it.sets.some(z => z.ph) ? "/hand" : ""}×${Math.max(...g.at.map(z => z.reps))}` : ""}`; }).filter(Boolean)
+    .concat((rec.cardio || []).map(cd => `${ctype(cd.type).label} ${joinDot(distStr(cd), tStr(cd))}`));
+  x.fillStyle = INK; x.font = `500 30px ${BF}`;
+  let line = "";
+  for (const t of rest) { const tryL = line ? line + "  ·  " + t : t; if (x.measureText(tryL).width > 936 && line) { if (y > 1310) break; x.fillText(line, 72, y); y += 42; line = t; } else line = tryL; }
+  if (line && y <= 1320) x.fillText(fit(line, 936), 72, y);
   return c;
 }
 function renderSummary(rec){
