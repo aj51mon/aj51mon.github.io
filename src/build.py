@@ -87,6 +87,7 @@ PROGRAM = [
  ]),
  ("W005","Tuesday: Lower Strength + Power","Strength","Power / Explosiveness, Legs / Lower Body",[
   ("Box Jump","3","3","Legs","Glutes, Calves","Plyometrics, Power / Explosiveness, Bilateral, Legs / Lower Body","Plyo box","First, fresh. Full rest. Keep to 3 reps: every rep a best-effort jump. Step down, don't jump down"),
+  ("Step Down","2","10 per leg","Legs","Quads, Glutes, knee stability","Unilateral, Injury Prevention, Lower Body","Bench or platform","Warm-up before squats: bodyweight or light kettlebell, 2-3 s lowering. Knee tracks over the toes. From W011 (runners)"),
   ("Back Squat","3","5 @ 115 kg","Legs","Quadriceps, Glutes","Strength, Bilateral, Legs / Lower Body","Barbell, rack","9 Dec: 112.5 x 5 x 3 @8. Add 2.5 kg per session while all sets stay RPE 8 or less. Elbow sore? Swap to Belt Squat or Safety Bar Squat"),
   ("Romanian Deadlift","3","6-8 @ 72.5 kg","Legs","Hamstrings, Glutes, Lower back","Strength, Pull, Bilateral, Legs / Lower Body","Barbell","9 Dec: 72.5 x 8 x 3 @8. Add 2.5 kg when all 3 sets reach 8 at RPE 8. Hips back, bar close, lower to mid-shin. Tag ramp-up sets as W"),
   ("Belt Squat","2","10 @ 152.5 kg","Legs","Quadriceps, Glutes","Hypertrophy, Bilateral, Legs / Lower Body","Belt squat machine","Elbow-free quad volume. 9 Dec: 152.5 x 10 x 2 @9, @8. Hold this weight next session"),
@@ -113,6 +114,7 @@ PROGRAM = [
   ("Bulgarian Split Squat","3","8 per leg @ 20 kg","Legs","Quadriceps, Glutes","Hypertrophy, Unilateral, Balance / Stability, Legs / Lower Body","Dumbbells","14 Nov: 20 x 8 x 3"),
   ("Seated Leg Curl","3","10-12","Legs","Hamstrings","Hypertrophy, Legs / Lower Body","Machine","New"),
   ("Leg extensions","3","12 @ 70 kg","Legs","Quadriceps","Hypertrophy, Legs / Lower Body","Machine","9 Dec: 70 x 12 x 3 @8. Add 2.5-5 kg when all sets reach 12 at RPE 8"),
+  ("Tibialis Raise","2","12","Calves","Shins (tibialis anterior)","Injury Prevention, Lower Body","Kettlebell or tib bar","Finisher for running: slow, full range. Start with bodyweight (back against a wall) or a light kettlebell. From W011 (runners)"),
  ]),
 ]
 names = [r[0] for r in lib_r]
@@ -248,6 +250,7 @@ VARIANT_B = {
           item("Face Pull","3","12-15",note="Kept: shoulder health"),
           item("Incline Dumbbell Curl","2","10-12",est=("Dumbbell Curl",0.8),note="Per hand. Arms hang behind the body: bigger stretch, lighter weight")],
  "W005": [item("Broad Jump","3","3",note="First, fresh. Stick the landing; full rest"),
+          item("Step Down","2","10 per leg",note="Warm-up before squats: light, 2-3 s lowering"),
           item("Back Squat","3","5","main"),
           item("Barbell Hip Thrust","3","8-10",est=("Romanian Deadlift",1.25),note="Pad on the bar. Pause 1 s at the top"),
           item("Leg Press","2","10-12",note="Find a weight that leaves 1-2 reps in reserve; machines differ"),
@@ -267,7 +270,8 @@ VARIANT_B = {
           item("Hack Squat","3","8-10",note="Find a weight that leaves 1-2 reps in reserve; machines differ"),
           item("Walking Lunge","3","10 per leg",est=("Bulgarian Split Squat",1.0),note="Per hand"),
           item("Lying Leg Curl","3","10-12"),
-          item("Standing Calf Raise","3","10-15",note="Full stretch at the bottom, 1 s pause")],
+          item("Standing Calf Raise","3","10-15",note="Full stretch at the bottom, 1 s pause"),
+          item("Tibialis Raise","2","12",note="Finisher for running: slow, full range")],
 }
 data = {
  "exercises":[dict(zip(["name","body","secondary","tags","sets","reps","equipment","notes","workout"],[("" if v is None else str(v)) for v in r])) for r in lib_r],
