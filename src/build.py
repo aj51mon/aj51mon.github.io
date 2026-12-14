@@ -54,7 +54,17 @@ idx = wb.create_sheet("Workout Index")
 idx_h = ["Workout ID","Workout name","Primary category","Secondary categories","#","Exercise","Sets","Reps / duration"]
 idx_r = [["W001","Lower-Body Plyometrics","Plyometrics","Legs / Lower Body",i+1,r[0],r[4],r[5]] for i,r in enumerate(lib_r[:7])]
 idx_r += [["W002","Heavy Leg Day: Power + Strength","Strength","Power / Explosiveness, Legs / Lower Body",i+1,r[0],r[4],r[5]] for i,r in enumerate(lib_r[7:12])]
+lib_r += [
+ ["Barbell Bench Press","Chest","Anterior deltoids, Triceps","Push, Strength, Hypertrophy, Bilateral, Upper Body","1 + 1 + 2","1 x 1 @ 90%+ 1RM; 1 x 3 about 7% lighter; 2 x 6-8 about 7% lighter again","Barbell, bench","Top single, then back-off sets. Warm-ups, rest and reps in reserve not specified","W010"],
+ ["Incline Dumbbell Press","Chest","Upper chest, Anterior deltoids, Triceps","Push, Hypertrophy, Upper Body","2 + 1","2 x 6-8, then 1 x 8-10","Dumbbells, bench at about 30 degrees","","W010"],
+ ["Overhead Press","Shoulders","Triceps, Upper chest","Push, Strength, Bilateral, Upper Body","2 + 1","2 x 6-8, then 1 x 8-10 with a lighter weight","Barbell (standing)","Standing. On-screen text gives 8-10 for the back-off set, the audio says 8-12; kept 8-10","W010"],
+ ["Pec Deck","Chest","Anterior deltoids","Push, Hypertrophy, Upper Body",3,"8-12 reps","Pec deck machine","Big stretch, then squeeze the contraction","W010"],
+ ["Lying Cable Pushdown","Arms","Triceps","Push, Hypertrophy, Upper Body",3,"8-12 reps","Cable, bench","Lying down makes it harder to cheat with momentum than standing pushdowns","W010"],
+ ["Cable Lateral Raise","Shoulders","Lateral deltoids","Hypertrophy, Unilateral, Upper Body",3,"8-12 reps per side","Cable","Single-arm","W010"],
+ ["Cable Crunch","Core","Abs","Core, Hypertrophy",3,"8-12 reps","Cable, rope","Kneeling","W010"],
+]
 idx_r += [["W003","Full Upper Body","Hypertrophy","Strength, Upper Body, Push, Pull",i+1,r[0],r[4],r[5]] for i,r in enumerate(lib_r[12:19])]
+idx_r += [["W010","Push: Strength + Size","Hypertrophy","Strength, Push, Upper Body",i+1,r[0],r[4],r[5]] for i,r in enumerate(lib_r[19:26])]
 # ---- Aaron's Monday-Friday programme (designed 3 Nov 2026 from logged data, 14 Oct - 2 Nov) ----
 # (exercise, sets, reps/load, body, secondary, tags, equipment, notes)
 PROGRAM = [

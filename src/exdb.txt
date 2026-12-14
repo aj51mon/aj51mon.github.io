@@ -56,7 +56,7 @@ Back Extension|Back|Glutes,Legs|b|hyperextension;45 degree back extension
 Reverse Hyper|Glutes|Back,Legs||
 Barbell Shrug|Back||i|shrug
 Dumbbell Shrug|Back||pi|db shrug
-Overhead Press|Shoulders|Arms||ohp;military press;standing overhead press;barbell overhead press;barbell shoulder press;strict press
+Overhead Press|Shoulders|Arms||ohp;military press;standing overhead press;standing barbell overhead press;barbell overhead press;barbell shoulder press;strict press
 Seated Barbell Overhead Press|Shoulders|Arms||seated overhead press;seated barbell press;seated overhead barbell press
 Push Press|Shoulders|Arms,Legs|y|
 Dumbbell Shoulder Press|Shoulders|Arms|p|db shoulder press;dumbbell overhead press
@@ -65,7 +65,7 @@ Arnold Press|Shoulders|Arms|p|
 Machine Shoulder Press|Shoulders|Arms||shoulder press machine
 Landmine Press|Shoulders|Chest,Arms||
 Dumbbell Lateral Raise|Shoulders||pi|lateral raise;side raise;db lateral raise;lat raise
-Cable Lateral Raise|Shoulders||pi|
+Cable Lateral Raise|Shoulders||pi|single-arm cable lateral raise;single arm cable lateral raise;one arm cable lateral raise
 Machine Lateral Raise|Shoulders||i|
 Front Raise|Shoulders||pi|
 Rear Delt Fly|Shoulders|Back|pi|reverse fly;rear delt raise
@@ -90,6 +90,7 @@ Wrist Curl|Arms||i|
 Tricep Pushdown|Arms||i|tricep push down;tricep push downs;tricep pull down;tricep pull downs;triceps pushdown;cable pushdown
 Rope Pushdown|Arms||i|rope tricep pushdown
 Single-Arm Cable Pushdown|Arms||pi|
+Lying Cable Pushdown|Arms||i|lying cable tricep extension;lying cable extension;lying pushdown
 Overhead Cable Tricep Extension|Arms||i|overhead cable extension;cable overhead extension
 Overhead Dumbbell Tricep Extension|Arms||i|overhead db extension;overhead tricep extension
 Skull Crusher|Arms||i|skullcrusher;lying tricep extension
