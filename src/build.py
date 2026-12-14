@@ -214,9 +214,56 @@ for r in idx_r:
     w = wk.setdefault(r[0], {"id":r[0],"name":r[1],"primary":r[2],"secondary":r[3],"items":[]})
     w["items"].append({"n":r[4],"ex":r[5],"sets":"" if r[6] in (None,"") else str(r[6]),"reps":r[7]})
 wk["W009"] = {"id":"W009","name":"Saturday: Easy Run","primary":"Conditioning","secondary":"Aerobic base","items":[],"cardio":"run-out"}
+# ---- Programme blocks ----
+# Roles: "main" = % of tested max (strength scheme), "volume" = % of tested max (volume scheme), "test" lift per day in test week.
+ROLES = {("W004","Barbell Bench Press"):"main", ("W004","Seated Barbell Overhead Press"):"main", ("W005","Back Squat"):"main", ("W007","Barbell Bench Press"):"volume"}
+for (wid, ex), role in ROLES.items():
+    for it in wk[wid]["items"]:
+        if it["ex"] == ex: it["role"] = role
+TESTS = {"W004":"Barbell Bench Press", "W005":"Back Squat", "W007":"Seated Barbell Overhead Press", "W008":"Hang Power Clean"}
+# Variant B (used in even-numbered blocks). Main lifts stay fixed so tests compare like with like; second-day presses,
+# accessories and power work rotate (systematic variation, changed per block not per session: Kassiano et al. 2022).
+# est = starting estimate for a new exercise: {from: lift with history, ratio: share of its est. 1RM (per hand where the new lift is per hand)}
+def item(ex, sets, reps, role=None, est=None, note=""):
+    d = {"ex":ex, "sets":sets, "reps":reps}
+    if role: d["role"] = role
+    if est: d["est"] = {"from":est[0], "ratio":est[1]}
+    if note: d["note"] = note
+    return d
+VARIANT_B = {
+ "W004": [item("Barbell Bench Press","4","4","main"),
+          item("Close-Grip Lat Pulldown","4","6-8",est=("Lat Pulldown",0.95),note="Neutral or close grip: same stack, slightly lighter"),
+          item("Seated Barbell Overhead Press","3","5","main"),
+          item("Chest-Supported Dumbbell Row","3","8-10",est=("Barbell Row",0.36),note="Per hand. Chest on an incline bench; no hip drive"),
+          item("Overhead Cable Tricep Extension","3","10-12",est=("Tricep Pushdown",0.75),note="Long head stretch: elbows up, full reach"),
+          item("Face Pull","3","12-15",note="Kept: shoulder health"),
+          item("Incline Dumbbell Curl","2","10-12",est=("Dumbbell Curl",0.8),note="Per hand. Arms hang behind the body: bigger stretch, lighter weight")],
+ "W005": [item("Broad Jump","3","3",note="First, fresh. Stick the landing; full rest"),
+          item("Back Squat","3","5","main"),
+          item("Barbell Hip Thrust","3","8-10",est=("Romanian Deadlift",1.25),note="Pad on the bar. Pause 1 s at the top"),
+          item("Leg Press","2","10-12",note="Find a weight that leaves 1-2 reps in reserve; machines differ"),
+          item("Nordic Hamstring Curl","3","4-6",note="Slow lowering. Use a band to assist if needed"),
+          item("Leg extensions","2","12-15")],
+ "W006": [item("Cable Crunch","3","10-12",note="Kneeling. Round the spine; hips stay still"),
+          item("Hanging Leg Raise","3","8-12"),
+          item("Suitcase Carry","3","30-40 m per side",est=("Farmer's Carry",0.85),note="One hand. Stay level: don't lean away from the weight")],
+ "W007": [item("Incline Barbell Bench Press","3","8-10",est=("Barbell Bench Press",0.8),note="Bench at about 30 degrees. Replaces Thursday's flat bench this block"),
+          item("Seated row","3","10-12",est=("Seated row",1.0),note="Cable. Log your station and attachment"),
+          item("Single-Arm Lat Pulldown","3","10-12",est=("Lat Pulldown",0.45),note="Per side"),
+          item("Dumbbell Bench Press","3","8-10",est=("Incline Dumbbell Press",1.1),note="Per hand. Flat"),
+          item("Cable Lateral Raise","3","12-15",note="Single-arm"),
+          item("Hammer Curl","3","10-12",est=("Dumbbell Curl",1.1),note="Per hand"),
+          item("Lying Cable Pushdown","2","12-15",est=("Rope Pushdown",0.9),note="Lying on a bench; no momentum")],
+ "W008": [item("Hang Power Clean","5","3",note="Kept: a skill lift. Fast reps; stop the set if speed drops"),
+          item("Hack Squat","3","8-10",note="Find a weight that leaves 1-2 reps in reserve; machines differ"),
+          item("Walking Lunge","3","10 per leg",est=("Bulgarian Split Squat",1.0),note="Per hand"),
+          item("Lying Leg Curl","3","10-12"),
+          item("Standing Calf Raise","3","10-15",note="Full stretch at the bottom, 1 s pause")],
+}
 data = {
  "exercises":[dict(zip(["name","body","secondary","tags","sets","reps","equipment","notes","workout"],[("" if v is None else str(v)) for v in r])) for r in lib_r],
  "workouts":list(wk.values()),
+ "variantB":VARIANT_B, "tests":TESTS,
  "coaching":{}
 }
 for m,sec,n,cue in cc_r:
