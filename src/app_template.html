@@ -245,7 +245,7 @@ body.resting .wrap,body.inwk .wrap{padding-bottom:150px}
 .feel .rpe10 .chip{padding:8px 0;text-align:center;min-width:0}
 .feel textarea{width:100%;min-height:56px}
 .rpeask{display:grid;gap:4px}
-.quote{all:unset;display:block;box-sizing:border-box;width:100%;margin:2px 0 4px;padding:8px 12px;border-left:3px solid var(--accent,currentColor);font-style:italic;font-size:15px;line-height:1.35;color:var(--ink);cursor:pointer;transition:opacity .18s;min-height:2.7em}
+.quote{all:unset;display:block;box-sizing:border-box;width:100%;margin:2px 0 4px;padding:8px 12px;border-left:3px solid var(--accent,currentColor);font-style:italic;font-size:15px;line-height:1.35;color:var(--ink);cursor:pointer;transition:opacity .18s;height:calc(2.7em + 16px);overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2} /* fixed 2-line height: iPhone Safari doesn't hold the scroll position when content above changes size, so a quote change of 1 to 2 lines moved the page */
 .quote.qfade{opacity:0}
 mark{background:var(--accent-soft);color:inherit;border-radius:3px}
 @media (prefers-reduced-motion:reduce){.chev{transition:none}}
