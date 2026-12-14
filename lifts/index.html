@@ -257,6 +257,8 @@ body.resting .wrap,body.inwk .wrap{padding-bottom:150px}
 .feel .rpe10 .chip{padding:8px 0;text-align:center;min-width:0}
 .feel textarea{width:100%;min-height:56px}
 .rpeask{display:grid;gap:4px}
+.rvadd{display:grid;grid-template-columns:1fr 1fr 1fr auto auto;gap:6px;align-items:center;margin-top:6px}
+.rvadd input,.rvadd select{min-width:0;padding:7px 8px}
 .quote{all:unset;display:block;box-sizing:border-box;width:100%;margin:2px 0 4px;padding:8px 12px;border-left:3px solid var(--accent,currentColor);font-style:italic;font-size:15px;line-height:1.35;color:var(--ink);cursor:pointer;transition:opacity .18s;height:calc(2.7em + 16px);overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2} /* fixed 2-line height: iPhone Safari doesn't hold the scroll position when content above changes size, so a quote change of 1 to 2 lines moved the page */
 .quote.qfade{opacity:0}
 mark{background:var(--accent-soft);color:inherit;border-radius:3px}
@@ -1447,12 +1449,28 @@ const pct = (a, b) => b ? `${a >= b ? "+" : ""}${Math.round((a / b - 1) * 100)}%
 
 function summaryText(rec){
   const S = summarize(rec.items), Q = liveQuality(rec);
-  const L = [`${rec.name} — ${fmtD(rec.date, true)}, ${mins(rec.end - rec.start)} min`, `Volume ${num(S.vol)} kg · ${S.sets} sets · ${S.reps} reps`, ""];
+  const L = [`${rec.name} — ${fmtD(rec.date, true)}, ${mins(rec.end - rec.start)} min`, `Volume ${num(S.vol)} kg · ${S.sets} sets · ${S.reps} reps`];
+  if (rec.srpe || (rec.tags || []).length) L.push(joinDot(rec.srpe ? `Session RPE ${rec.srpe}` : "", (rec.tags || []).length ? `Felt: ${rec.tags.join(", ")}` : ""));
+  if (rec.note) L.push(`My notes: ${rec.note}`);
+  L.push("");
   S.per.forEach(p => L.push(`${p.ex}${p.ph ? " (per hand)" : ""}: ${setsTxt(p)}${p.dur ? ` · ${mins(p.dur)} min` : ""}${p.plan ? ` · plan ${p.plan.sets ? p.plan.sets + " × " : ""}${p.plan.reps}` : ""}`));
   (rec.cardio || []).forEach(c => L.push(`${ctype(c.type).label}: ${distStr(c)}${c.secs > 0 ? ` in ${hms(c.secs)} (${paceStr(c)})` : ""}${c.hr ? `, avg HR ${c.hr}` : ""}${c.notes ? ` — ${c.notes}` : ""}`));
   L.push("", "Body parts: " + S.bp.map(b => `${b.g} ${num(b.sets)} sets`).join(", "));
   if (Q && Q.ideas.length) L.push("", "App notes:", ...Q.ideas.map(x => "- " + x));
   return L.join("\n");
+}
+let rvAdd = null;
+/* add a set to a finished workout: goes into the workout record and your lift history */
+function addSetToSession(rec, ex, kg, reps, rpe){
+  const it = rec.items.find(x => x.ex === ex); if (!it) return "Exercise not found.";
+  const W = it.sets.filter(x => x.wu !== true), ref = W[W.length - 1] || it.sets[it.sets.length - 1] || {};
+  const bw = !(kg > 0) && !!ref.bw; if (!bw && !(kg > 0)) return "Enter the weight.";
+  if (!(reps > 0)) return "Enter the reps.";
+  const x = {kg: bw ? null : kg, reps, bw, ph: !!ref.ph, ...(ref.setup ? {setup: ref.setup} : {}), wu: false, ...(rpe != null ? {rpe} : {})};
+  it.sets.push(x);
+  log.push({id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), ex, date: rec.date, kg: x.kg, reps, bw, ph: x.ph, sid: rec.id, ...(x.setup ? {setup: x.setup} : {}), wu: false, ...(rpe != null ? {rpe} : {})});
+  if (!saveLog() || !wr(SKEY, wsess)) return "Couldn't save on this phone.";
+  return null;
 }
 function feelBlock(rec, tmin){
   const tags = rec.tags || [];
@@ -1549,6 +1567,12 @@ function renderSummary(rec){
       <div class="hint">${setsTxt(p)}${p.ph ? " (per hand)" : ""}</div>
       <div class="hint"><b style="color:var(--ink)">${p.n} set${p.n === 1 ? "" : "s"}</b> · ${p.carry ? `${Math.round(p.dist)} m carried` : p.bw ? `${p.reps} reps` : `${num(p.vol)} kg`}${p.dur ? ` · ${mins(p.dur)} min` : ""}${q && q.delta ? ` · ${esc(q.delta)}` : ""}</div>
       ${q && q.notes.length ? `<div class="hint">${esc(q.notes.join(" · "))}</div>` : ""}
+      ${p.carry ? "" : rvAdd === i ? (() => { const ref = p.sets.filter((x, k) => !p.flags[k]).slice(-1)[0] || p.sets[p.sets.length - 1] || {};
+        return `<div class="rvadd"><input id="rv-kg" class="plain" type="number" inputmode="decimal" step="0.5" placeholder="${p.bw ? "kg (BW)" : "kg"}${p.ph ? "/hand" : ""}" value="${ref.bw || ref.kg == null ? "" : num(ref.kg)}" aria-label="Weight in kg">
+          <input id="rv-reps" class="plain" type="number" inputmode="numeric" placeholder="reps" aria-label="Reps">
+          <select id="rv-rpe" aria-label="RPE (optional)"><option value="">RPE</option>${RPES.map(v => `<option value="${v}">${v}</option>`).join("")}</select>
+          <button class="ghost" data-act="rv-go" data-i="${i}">Add</button><button class="linkbtn" data-act="rv-cancel">Cancel</button><div class="hint" id="rv-msg" style="grid-column:1/-1;color:var(--ink)"></div></div>`; })()
+        : `<button class="linkbtn" data-act="rv-add" data-i="${i}">+ Add a set you forgot to log</button>`}
     </div>`; }).join("")}</div></div>` : ""}
     ${cardio.length ? `<div class="sec"><h3>Cardio</h3>${cardio.map(c => `<div class="crow"><div><div class="x">${ctype(c.type).label}</div><div class="hint">${joinDot(distStr(c), tStr(c))}${c.hr ? ` · ${c.hr} bpm` : ""}</div>${c.notes ? `<div class="cnote">${esc(c.notes)}</div>` : ""}</div><span class="pill">${paceStr(c)}</span></div>`).join("")}</div>` : ""}
     <div class="sec"><h3>Compared with previous sessions</h3>${C ? `<div class="cmp"><span></span><span class="hint">Today</span><span class="hint">vs last (${fmtD(C.lastDate)})</span>
@@ -1771,6 +1795,13 @@ function sessClick(e){
   else if (act === "endlast") { const t = lastActivity(active) + 3 * 60e3; active.items.forEach(it => { if (it.seg && it.seg > t) it.seg = t; }); const err = finishWorkout(t); if (err) return smsg(err); keepAwake(false); active && (active.rest = null); render(); tickRest(); scrollTo(0, 0); }
   else if (act === "keepgoing") { active.items.forEach(it => { if (it.sets.length) it.sets[it.sets.length-1].ts = Date.now(); }); saveActive(); render(); }
   else if (act === "finish") { const err = finishWorkout(); if (err) return smsg(err); keepAwake(false); render(); tickRest(); scrollTo(0, 0); }
+  else if (act === "rv-add") { rvAdd = +b.dataset.i; render(); setTimeout(() => { const r = document.getElementById("rv-reps"); if (r) r.focus(); }, 50); return; }
+  else if (act === "rv-cancel") { rvAdd = null; render(); return; }
+  else if (act === "rv-go") { const r = wsess.find(x => x.id === viewSid); if (!r) return;
+    const per = summarize(r.items).per[+b.dataset.i]; if (!per) return;
+    const kg = parseFloat(document.getElementById("rv-kg").value), reps = parseInt(document.getElementById("rv-reps").value, 10), rq = document.getElementById("rv-rpe").value;
+    const err = addSetToSession(r, per.ex, kg, reps, rq === "" ? null : +rq);
+    if (err) { const m = document.getElementById("rv-msg"); if (m) m.textContent = err; return; } rvAdd = null; render(); return; }
   else if (act === "fsrpe" || act === "ftag") { const r = wsess.find(x => x.id === viewSid); if (!r) return;
     if (act === "fsrpe") { const v = +b.dataset.v; r.srpe = r.srpe === v ? undefined : v; }
     else { const t = b.dataset.v, T = new Set(r.tags || []); T.has(t) ? T.delete(t) : T.add(t); r.tags = [...T]; }
