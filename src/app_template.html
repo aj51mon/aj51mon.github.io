@@ -1505,12 +1505,13 @@ function drawSessionCard(rec){
   // body parts: volume per body part
   x.fillStyle = INK; x.font = `700 44px ${DF}`; x.fillText("BODY PARTS WORKED", 72, 480);
   const bp = S.bp.slice(0, 6), mxs = Math.max(...bp.map(b2 => b2.sets || 0), 1);
+  const nRows = rec.items.filter(it => working(it.sets).length).length + (rec.cardio || []).length, bpStep = nRows > 7 ? 56 : 66;
   let y = 536;
   bp.forEach(b2 => {
     x.fillStyle = INK; x.font = `600 30px ${BF}`; x.fillText(b2.g, 72, y);
     x.textAlign = "right"; x.fillStyle = MUTE; x.font = `500 28px ${BF}`; x.fillText(`${b2.kg ? Math.round(b2.kg).toLocaleString("en-AU") + " kg · " : ""}${num(b2.sets)} set${b2.sets === 1 ? "" : "s"}`, 1008, y); x.textAlign = "left";
     x.fillStyle = LINE; x.fillRect(72, y + 12, 936, 12); x.fillStyle = ACC; x.fillRect(72, y + 12, 936 * (b2.sets || 0) / mxs, 12);
-    y += 66;
+    y += bpStep;
   });
   y += 6; x.fillStyle = LINE; x.fillRect(72, y, 936, 2);
   // top set from each exercise
@@ -1521,8 +1522,9 @@ function drawSessionCard(rec){
       const txt = bw ? `BW × ${top.reps}` : carry ? `${num(top.kg)} kg × ${Math.round(top.dist || 0)} m` : `${num(top.kg)} kg${W.some(z => z.ph) ? "/hand" : ""} × ${top.reps}`;
       const pb = prs.find(p => p.ex === it.ex), m = pb && (pb.txt.match(/Heaviest[^:]*: [\d.]+ kg \(\+([\d.]+) kg\)/) || pb.txt.match(/Est\. 1RM [\d.]+ kg \(\+([\d.]+) kg\)/));
       const pr = pb ? (/Heaviest/.test(pb.txt) ? `PR · heaviest +${m ? m[1] : ""} kg` : `PR · est. 1RM +${m ? m[1] : ""} kg`) : "";
-      return {ex: it.ex, txt, pr}; }).filter(Boolean);
-  const room = 1300 - (y + 20), rh = Math.max(46, Math.min(70, Math.floor(room / Math.max(rows.length, 1))));
+      return {ex: it.ex, txt, pr}; }).filter(Boolean)
+    .concat((rec.cardio || []).map(cd => ({ex: `${ctype(cd.type).label} (cardio)`, txt: joinDot(distStr(cd), tStr(cd)) + (cd.secs > 0 && paceStr(cd) ? ` · ${paceStr(cd)}` : ""), pr: ""})));
+  const room = 1300 - (y + 20), rh = Math.max(42, Math.min(70, Math.floor(room / Math.max(rows.length, 1))));
   y += rh - 6;
   rows.slice(0, Math.floor(room / rh)).forEach(r => {
     x.fillStyle = INK; x.font = `600 ${Math.min(32, rh - 22)}px ${BF}`; const nm = fit(r.ex, r.pr ? 400 : 560); x.fillText(nm, 72, y);
