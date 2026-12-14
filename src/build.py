@@ -65,6 +65,15 @@ lib_r += [
 ]
 idx_r += [["W003","Full Upper Body","Hypertrophy","Strength, Upper Body, Push, Pull",i+1,r[0],r[4],r[5]] for i,r in enumerate(lib_r[12:19])]
 idx_r += [["W010","Push: Strength + Size","Hypertrophy","Strength, Push, Upper Body",i+1,r[0],r[4],r[5]] for i,r in enumerate(lib_r[19:26])]
+lib_r += [
+ ["Step Down","Legs","Quads, Glutes, knee stability","Unilateral, Injury Prevention, Lower Body","2","12 reps per leg","Bench or platform, kettlebell","Slow lowering (2-3 s): control the knee over the toes","W011"],
+ ["Single-Leg Romanian Deadlift","Legs","Hamstrings, Glutes, balance","Unilateral, Injury Prevention, Lower Body","3","8-10 reps per leg","Kettlebell","Slight knee bend; hinge at the hips","W011"],
+ ["Tibialis Raise","Calves","Shins (tibialis anterior)","Injury Prevention, Lower Body","3","8-10 reps","Kettlebell hooked over the foot, or a platform","For shin-splint resilience","W011"],
+ ["Kettlebell Leg Raise","Legs","Hip flexors, Core","Injury Prevention, Core","3","10-12 reps per leg","Kettlebell, platform","Stand on a platform; raise the leg with the kettlebell on the foot","W011"],
+ ["Bulgarian Split Squat","Legs","Quads, Glutes","Unilateral, Strength, Lower Body","3","10 reps per leg","Bench, kettlebell","Rear foot on the bench; kettlebell at chest or sides","W011"],
+ ["Standing Calf Raise","Calves","Calves, ankle strength","Injury Prevention, Lower Body","3","12 reps","Weight plates, kettlebell","Stand on plates for a bigger range; hold a kettlebell","W011"],
+]
+idx_r += [["W011","Bulletproof Legs for Runners","Injury Prevention","Unilateral, Lower Body, Running",i+1,r[0],r[4],r[5]] for i,r in enumerate(lib_r[26:32])]
 # ---- Aaron's Monday-Friday programme (designed 3 Nov 2026 from logged data, 14 Oct - 2 Nov) ----
 # (exercise, sets, reps/load, body, secondary, tags, equipment, notes)
 PROGRAM = [
