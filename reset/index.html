@@ -1,0 +1,258 @@
+<!doctype html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Reset</title>
+<meta name="description" content="A calm, private reset for stressful moments: breathe, name the thought, take one small step.">
+<meta name="theme-color" content="#1B2321">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Reset">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#F1F0EA;--card:#FAF9F5;--ink:#1F2A27;--muted:#5D6B66;--soft:#DCE3DE;--accent:#5E8C7B;--accent2:#A8C5B8;--line:#D8DDD8}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#141A18;--card:#1B2321;--ink:#E8EEEA;--muted:#9AABA4;--soft:#26312E;--accent:#8DBBA8;--accent2:#3E5E53;--line:#2C3835}}
+:root[data-theme="dark"]{--bg:#141A18;--card:#1B2321;--ink:#E8EEEA;--muted:#9AABA4;--soft:#26312E;--accent:#8DBBA8;--accent2:#3E5E53;--line:#2C3835}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
+body{min-height:100dvh;display:flex;flex-direction:column;padding:max(16px,env(safe-area-inset-top)) 16px max(16px,env(safe-area-inset-bottom))}
+main{flex:1;display:flex;flex-direction:column;max-width:520px;width:100%;margin:0 auto}
+h1,h2{font-family:Fraunces,Georgia,serif;font-weight:600;letter-spacing:-.01em;margin:0}
+h1{font-size:40px;margin-top:24px}
+h2{font-size:28px;line-height:1.2}
+p{margin:0}
+.lead{color:var(--muted);font-size:17px}
+.screen{flex:1;display:flex;flex-direction:column;gap:18px;padding-top:12px;animation:fade .35s ease}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.grow{flex:1}
+.btn{all:unset;box-sizing:border-box;display:block;text-align:center;cursor:pointer;padding:16px 18px;border-radius:14px;font-weight:600;font-size:17px}
+.btn.main{background:var(--accent);color:#fff}
+:root[data-theme="dark"] .btn.main{color:#0f1715}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .btn.main{color:#0f1715}}
+.btn.alt{background:var(--card);border:1px solid var(--line);color:var(--ink)}
+.btn.text{padding:10px;color:var(--muted);font-weight:500;font-size:15px}
+.btn[disabled]{opacity:.45;pointer-events:none}
+.choice{all:unset;box-sizing:border-box;display:block;cursor:pointer;padding:16px 18px;border-radius:14px;background:var(--card);border:1px solid var(--line)}
+.choice[aria-pressed="true"]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.choice b{display:block;font-size:17px}.choice span{color:var(--muted);font-size:15px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{all:unset;cursor:pointer;padding:9px 13px;border-radius:999px;background:var(--card);border:1px solid var(--line);font-size:15px}
+.chip[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#fff}
+textarea,input[type=text]{width:100%;font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;resize:none}
+textarea:focus,input:focus{outline:2px solid var(--accent);outline-offset:1px}
+.scale{display:grid;grid-template-columns:repeat(11,1fr);gap:4px}
+.scale button{all:unset;cursor:pointer;text-align:center;padding:12px 0;border-radius:10px;background:var(--card);border:1px solid var(--line);font-weight:600;font-size:15px}
+.scale button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#fff}
+.ends{display:flex;justify-content:space-between;color:var(--muted);font-size:14px}
+.breath{position:relative;display:grid;place-items:center;height:300px}
+.ring{width:120px;height:120px;border-radius:50%;background:radial-gradient(circle at 40% 35%,var(--accent2),var(--accent));transition:transform 1s ease-in-out;transform:scale(.7)}
+.breath .say{position:absolute;bottom:0;font-family:Fraunces,Georgia,serif;font-size:24px}
+.count{color:var(--muted);text-align:center}
+.quote{font-family:Fraunces,Georgia,serif;font-size:26px;line-height:1.3;padding:18px 0}
+.quote small{display:block;font-family:Inter,sans-serif;font-size:15px;color:var(--muted);margin-top:8px}
+.big{font-family:Fraunces,Georgia,serif;font-size:56px;line-height:1}
+.note{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;display:grid;gap:4px}
+.note .meta{color:var(--muted);font-size:14px}
+.toggle{display:flex;gap:12px;align-items:flex-start;font-size:15px;color:var(--muted)}
+.toggle input{width:22px;height:22px;accent-color:var(--accent);margin:0;flex:none}
+footer{max-width:520px;margin:12px auto 0;width:100%;text-align:center;color:var(--muted);font-size:13px}
+footer a{color:var(--muted)}
+.top{display:flex;justify-content:space-between;align-items:center;min-height:36px}
+.top .btn.text{padding:6px 2px}
+.steps{display:flex;gap:5px}.steps i{width:22px;height:4px;border-radius:2px;background:var(--soft)}.steps i.on{background:var(--accent)}
+@media (prefers-reduced-motion: reduce){.ring{transition:none}.screen{animation:none}}
+</style>
+</head>
+<body>
+<main id="app"></main>
+<footer id="foot">Need more support? <a href="tel:131114">Lifeline 13 11 14</a> · <a href="tel:1300224636">Beyond Blue 1300 22 4636</a></footer>
+<script>
+/* Reset: a short, private flow for stressful moments. Nothing leaves this phone. Notes are kept only if you choose, with no counts or tracking. */
+const $ = s => document.querySelector(s), app = $("#app");
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const rd = (k, d) => { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch(e) { return d; } };
+const wr = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch(e) { return false; } };
+const KEY = "rs-notes-v1";
+let S = {};                    /* the current reset */
+let timer = null;
+const stop = () => { if (timer) { clearTimeout(timer); timer = null; } };
+
+const THOUGHTS = ["I'm not good enough", "Something will go wrong", "There's too much to do", "People will judge me", "I can't handle this", "I've messed this up"];
+const STEPS = ["Drink a glass of water", "Walk for 5 minutes", "Write down the next task", "Message someone", "Start the smallest part", "Step outside"];
+const LINES = ["This is a feeling, not a fact.", "One small thing, then the next.", "I can still act while I feel this.", "Breathe first. Decide after."];
+
+function scale(sel, val){
+  return `<div class="scale" role="group" aria-label="0 to 10">${Array.from({length: 11}, (_, k) => `<button data-a="${sel}" data-v="${k}" aria-pressed="${val === k}" aria-label="${k}">${k}</button>`).join("")}</div>
+  <div class="ends"><span>Calm</span><span>Overwhelming</span></div>`;
+}
+const progress = (n, of) => `<div class="steps">${Array.from({length: of}, (_, k) => `<i class="${k < n ? "on" : ""}"></i>`).join("")}</div>`;
+const topBar = (n, of) => `<div class="top">${of ? progress(n, of) : "<span></span>"}<button class="btn text" data-a="home">Close</button></div>`;
+
+const tPrev = () => S.thought ? `<div class="quote">“${esc(S.thought)}”<small>A thought passing through. Not an order, and not necessarily true.</small></div>` : "";
+const V = {
+  home(){
+    const notes = rd(KEY, []);
+    return `<section class="screen">
+      <h1>Reset</h1>
+      <p class="lead">For when it's all a bit much. Nothing here is graded or tracked.</p>
+      <div class="grow"></div>
+      <button class="btn main" data-a="start" data-m="quick">60-second reset</button>
+      <button class="btn alt" data-a="start" data-m="full">5-minute unpack</button>
+      ${notes.length ? `<button class="btn text" data-a="notes">Your notes</button>` : ""}
+    </section>`;
+  },
+  before(){
+    return `<section class="screen">${topBar(1, S.m === "quick" ? 3 : 6)}
+      <h2>How strong is it right now?</h2>
+      ${scale("before", S.before)}
+      <div class="grow"></div>
+      <button class="btn main" data-a="go" data-to="breathe">Next</button>
+      <button class="btn text" data-a="go" data-to="breathe">Skip</button></section>`;
+  },
+  breathe(){
+    return `<section class="screen">${topBar(2, S.m === "quick" ? 3 : 6)}
+      <h2>Breathe with the circle</h2>
+      <p class="lead">Two breaths in through the nose, the second a short top-up. Then a long, slow breath out through the mouth.</p>
+      <div class="breath"><div class="ring" id="ring"></div><div class="say" id="say">Get ready</div></div>
+      <p class="count" id="count"></p>
+      <div class="grow"></div>
+      <button class="btn text" data-a="go" data-to="${S.m === "quick" ? "line" : "name"}" id="brnext">Skip</button></section>`;
+  },
+  line(){
+    return `<section class="screen">${topBar(3, 3)}
+      <h2>Say one line to yourself</h2>
+      <div class="chips">${LINES.map(l => `<button class="chip" data-a="line" data-v="${esc(l)}" aria-pressed="${S.line === l}">${esc(l)}</button>`).join("")}</div>
+      <input type="text" id="lineown" placeholder="Or your own words" value="${esc(LINES.includes(S.line) ? "" : S.line || "")}">
+      <div id="lpreview">${S.line ? `<div class="quote">${esc(S.line)}</div>` : ""}</div>
+      <div class="grow"></div>
+      <button class="btn main" data-a="go" data-to="after">Next</button></section>`;
+  },
+  name(){
+    return `<section class="screen">${topBar(3, 6)}
+      <h2>What's the thought?</h2>
+      <p class="lead">Write it the way it sounds in your head.</p>
+      <div class="chips">${THOUGHTS.map(t => `<button class="chip" data-a="thought" data-v="${esc(t)}" aria-pressed="${S.thought === t}">${esc(t)}</button>`).join("")}</div>
+      <textarea id="thought" rows="3" placeholder="e.g. I'm going to let everyone down">${esc(S.thought || "")}</textarea>
+      <div id="tpreview">${tPrev()}</div>
+      <div class="grow"></div>
+      <button class="btn main" data-a="go" data-to="fact">Next</button>
+      <button class="btn text" data-a="go" data-to="fact">Skip</button></section>`;
+  },
+  fact(){
+    const R = {now: "Then it's real, and you can meet it one step at a time.", predict: "You can't know this yet. Your mind is filling a gap with the worst version.", past: "That was then. This situation hasn't happened yet, and you're not the same person who went through it."};
+    return `<section class="screen">${topBar(4, 6)}
+      <h2>Is it happening, or is it a prediction?</h2>
+      ${[["now", "It's happening now", "Something is actually going on in front of me"], ["predict", "I'm predicting it", "It's about what might happen"], ["past", "It's an old experience", "It feels like a time it went badly before"]].map(([k, b, s]) =>
+        `<button class="choice" data-a="fact" data-v="${k}" aria-pressed="${S.fact === k}"><b>${b}</b><span>${s}</span></button>`).join("")}
+      ${S.fact ? `<div class="quote" style="font-size:22px">${R[S.fact]}</div>` : ""}
+      <div class="grow"></div>
+      <button class="btn main" data-a="go" data-to="allow">Next</button></section>`;
+  },
+  allow(){
+    return `<section class="screen">${topBar(5, 6)}
+      <h2>Let it be there</h2>
+      <p class="lead">You don't have to fight it, and you don't have to do what it says. Notice where you feel it in your body, and let it sit for a few breaths.</p>
+      <div class="breath" style="height:200px"><div class="ring" id="ring"></div><div class="say" id="say"></div></div>
+      <p class="count" id="count"></p>
+      <div class="grow"></div>
+      <button class="btn main" data-a="go" data-to="step">Next</button></section>`;
+  },
+  step(){
+    return `<section class="screen">${topBar(6, 6)}
+      <h2>One small thing in your control</h2>
+      <p class="lead">Something you can do in the next 10 minutes. Small is the point.</p>
+      <div class="chips">${STEPS.map(t => `<button class="chip" data-a="step" data-v="${esc(t)}" aria-pressed="${S.step === t}">${esc(t)}</button>`).join("")}</div>
+      <input type="text" id="stepown" placeholder="Or write your own" value="${esc(STEPS.includes(S.step) ? "" : S.step || "")}">
+      <div class="grow"></div>
+      <button class="btn main" data-a="go" data-to="after">Next</button></section>`;
+  },
+  after(){
+    return `<section class="screen">${topBar(0, 0)}
+      <h2>How strong is it now?</h2>
+      ${scale("after", S.after)}
+      ${S.after != null ? `<div class="quote" style="font-size:22px">${S.before != null && S.after < S.before ? `${S.before} → ${S.after}. That came down because of what you just did.` : "Sometimes it takes longer to settle. That's normal. Another round, or a short walk, often helps."}</div>` : ""}
+      ${S.step ? `<div class="note"><span class="meta">Your next small step</span><b>${esc(S.step)}</b></div>` : S.line ? `<div class="note"><span class="meta">Your line</span><b>${esc(S.line)}</b></div>` : ""}
+      <label class="toggle"><input type="checkbox" id="keep" ${S.keep ? "checked" : ""}><span>Keep a private note of this reset on this phone. Off by default; you can delete notes any time.</span></label>
+      <div class="grow"></div>
+      <button class="btn main" data-a="finish">Done</button>
+      <button class="btn text" data-a="again">Another round</button></section>`;
+  },
+  notes(){
+    const N = rd(KEY, []).slice().reverse();
+    const fmt = t => new Date(t).toLocaleString("en-AU", {weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit"});
+    return `<section class="screen">${topBar(0, 0)}
+      <h2>Your notes</h2>
+      <p class="lead">Only on this phone. Only the resets you chose to keep.</p>
+      ${N.map(n => `<div class="note"><span class="meta">${fmt(n.t)}${n.before != null && n.after != null ? ` · ${n.before} → ${n.after}` : ""}</span>
+        ${n.thought ? `<span>“${esc(n.thought)}”</span>` : ""}${n.line ? `<span>${esc(n.line)}</span>` : ""}${n.step ? `<span>Next step: ${esc(n.step)}</span>` : ""}
+        <button class="btn text" style="justify-self:start;padding:4px 0" data-a="del" data-v="${n.t}">Delete</button></div>`).join("") || `<p class="lead">No notes kept.</p>`}
+      ${N.length ? `<button class="btn text" data-a="delall">Delete all notes</button>` : ""}
+      <div class="grow"></div><button class="btn alt" data-a="home">Back</button></section>`;
+  },
+};
+
+function show(v){ stop(); S.view = v; app.innerHTML = V[v](); scrollTo(0, 0); if (v === "breathe") breathe(3); if (v === "allow") allow(20); }
+/* physiological sigh: inhale 2 s, short top-up inhale 1 s, long exhale 6 s */
+function breathe(rounds){
+  const ring = $("#ring"), say = $("#say"), cnt = $("#count"), nxt = $("#brnext");
+  const phases = [["Breathe in", 1.0, 2000], ["Top up", 1.18, 1000], ["Slowly out", 0.7, 6000]];
+  let r = 0, p = 0;
+  const step = () => {
+    if (S.view !== "breathe") return;
+    if (r >= rounds) { say.textContent = "Good"; cnt.textContent = ""; if (nxt) { nxt.textContent = "Next"; nxt.className = "btn main"; } return; }
+    const [t, sc, ms] = phases[p]; say.textContent = t; ring.style.transitionDuration = (ms / 1000) + "s"; ring.style.transform = `scale(${sc})`; cnt.textContent = `Breath ${r + 1} of ${rounds}`;
+    p++; if (p === phases.length) { p = 0; r++; }
+    timer = setTimeout(step, ms);
+  };
+  timer = setTimeout(step, 600);
+}
+function allow(secs){
+  const ring = $("#ring"), cnt = $("#count"); let s = secs, inb = true;
+  const tick = () => { if (S.view !== "allow") return; if (s <= 0) { cnt.textContent = "Take it with you."; return; }
+    if (s % 5 === 0) { inb = !inb; ring.style.transitionDuration = "5s"; ring.style.transform = `scale(${inb ? 1 : 0.75})`; }
+    cnt.textContent = `${s} s`; s--; timer = setTimeout(tick, 1000); };
+  tick();
+}
+const readText = () => { const t = $("#thought"), l = $("#lineown"), st = $("#stepown"), k = $("#keep");
+  if (t) S.thought = t.value.trim();
+  if (l && l.value.trim()) S.line = l.value.trim();
+  if (st && st.value.trim()) S.step = st.value.trim();
+  if (k) S.keep = k.checked; };
+
+app.addEventListener("click", e => {
+  const b = e.target.closest("[data-a]"); if (!b) return;
+  const a = b.dataset.a, v = b.dataset.v;
+  if (a !== "home" && a !== "start" && a !== "notes" && a !== "del" && a !== "delall") readText();
+  if (a === "home") { S = {}; show("home"); }
+  else if (a === "start") { S = {m: b.dataset.m}; show("before"); }
+  else if (a === "go") show(b.dataset.to);
+  else if (a === "before" || a === "after") { S[a] = +v; show(S.view); }
+  else if (a === "line") { S.line = v; show("line"); }
+  else if (a === "thought") { S.thought = v; show("name"); }
+  else if (a === "fact") { S.fact = v; show("fact"); }
+  else if (a === "step") { S.step = v; show("step"); }
+  else if (a === "again") { S = {m: S.m, before: S.after}; show("breathe"); }
+  else if (a === "finish") {
+    if (S.keep) { const N = rd(KEY, []); N.push({t: Date.now(), before: S.before ?? null, after: S.after ?? null, thought: S.thought || "", line: S.line || "", step: S.step || ""}); wr(KEY, N); }
+    S = {}; show("home"); }
+  else if (a === "notes") show("notes");
+  else if (a === "del") { wr(KEY, rd(KEY, []).filter(n => String(n.t) !== v)); show("notes"); }
+  else if (a === "delall") { if (confirm("Delete all notes on this phone?")) { wr(KEY, []); show("home"); } }
+});
+app.addEventListener("input", e => { if (e.target.id === "thought") S.thought = e.target.value.trim(); if (e.target.id === "lineown" && e.target.value.trim()) S.line = e.target.value.trim(); if (e.target.id === "stepown" && e.target.value.trim()) S.step = e.target.value.trim(); if (e.target.id === "keep") S.keep = e.target.checked; });
+app.addEventListener("change", e => { if (e.target.id === "keep") S.keep = e.target.checked; });
+/* previews update in place while typing; re-rendering here would swallow the tap on Next */
+app.addEventListener("input", e => { if (e.target.id === "thought") { const p = $("#tpreview"); if (p) p.innerHTML = tPrev(); }
+  if (e.target.id === "lineown") { const p = $("#lpreview"); if (p) p.innerHTML = S.line ? `<div class="quote">${esc(S.line)}</div>` : ""; } });
+
+/* opened from a workout (?quick=1): straight into breathing */
+const q = new URLSearchParams(location.search);
+if (q.get("quick")) { S = {m: "quick"}; show("breathe"); } else show("home");
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+</script>
+</body>
+</html>

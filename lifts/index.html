@@ -267,6 +267,7 @@ body.resting .wrap,body.inwk .wrap{padding-bottom:150px}
 .pg-weigh{display:flex;gap:8px;align-items:center;justify-content:space-between;font-size:14px;margin-top:4px}
 .ready{display:grid;gap:8px;margin-top:6px}
 .nigwarn{color:#8a4b00}
+.resetlink{font-size:14px;justify-self:start;text-decoration:none}
 .swaps{display:grid;gap:6px;margin-top:4px}
 .nig{display:grid;gap:4px;padding:8px 0;border-bottom:1px solid var(--line,#ddd)}
 .goal{display:grid;gap:4px;padding:6px 0}
@@ -2072,6 +2073,7 @@ function renderActive(){
       <span class="timer" id="stimer">${elapsed(Date.now() - a.start)}</span></div>
     ${a.ready && a.ready.trim ? `<div class="hint" style="color:var(--ink)">Readiness ${a.ready.sleep}/5 sleep, ${a.ready.body}/5 energy: weights trimmed ${Math.round(a.ready.trim * 100)}% today.</div>` : ""}
     ${a.prog ? `<div class="hint">Block ${a.prog.n} · Week ${a.prog.w} · ${phaseLabel(a.prog.phase)}</div>` : ""}
+    ${FRIENDS ? "" : `<a class="linkbtn resetlink" href="/reset/?quick=1">Need a moment? 60-second reset</a>`}
     <button class="quote" id="quote" data-act="quote" aria-live="polite">${esc(qNow || (qNow = qNext()))}</button>
     ${a.items.map((it, i) => {
       if (it.closed && it.sets.length) {
