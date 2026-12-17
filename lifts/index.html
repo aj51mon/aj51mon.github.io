@@ -1210,11 +1210,15 @@ function tickRest(){
   if (left <= 0 && !r.beeped) { r.beeped = true; saveActive(); beep(); }
   if (left < -20 && !typing()) { active.rest = null; saveActive(); }
 }
-setInterval(tickRest, 250);
+setInterval(() => { tickRest(); if (window.placeRestbar) window.placeRestbar(); }, 250);
 /* iPhone: after the keyboard closes, fixed bars can stay lifted by the keyboard's height. Pin the bar to the bottom of what's actually visible. */
 (() => {
   const bar = document.getElementById("restbar"), vv = window.visualViewport;
-  const place = () => { if (!bar) return; const off = vv ? Math.round(vv.offsetTop + vv.height - window.innerHeight) : 0; bar.style.transform = off > 0 ? `translateY(${off}px)` : ""; };
+  /* self-correcting: measure where the bar really is and move it so its bottom sits on the bottom of the visible screen */
+  let cur = 0;
+  const place = () => { if (!bar || bar.hidden) return; const bottomNow = bar.getBoundingClientRect().bottom - cur, want = vv ? vv.offsetTop + vv.height : window.innerHeight;
+    const off = Math.round(want - bottomNow); if (Math.abs(off - cur) < 2) return; cur = Math.abs(off) < 2 ? 0 : off; bar.style.transform = cur ? `translateY(${cur}px)` : ""; };
+  window.placeRestbar = place;
   /* when the keyboard closes, nudge Safari to re-measure the screen (it can leave the view offset until the next scroll), then re-pin the bar */
   const kb = on => { document.body.classList.toggle("kb", on); if (!on) [80, 250, 600].forEach(t => setTimeout(() => { if (vv && vv.offsetTop > 0) scrollTo(scrollX, scrollY); place(); }, t)); else setTimeout(place, 50); };
   document.addEventListener("focusin", e => { if (e.target.matches && e.target.matches("#sessbox input:not([type=checkbox]), #sessbox textarea, #sessbox select")) kb(true); });
