@@ -209,7 +209,8 @@ details[open] .chev{transform:rotate(90deg)}
 .restbar .hint{color:inherit;opacity:.7;display:block}
 .restbar b{font-family:var(--display);font-size:30px;line-height:1;font-variant-numeric:tabular-nums}
 .restbar{flex-wrap:wrap}
-.restbar .rb-q{flex-basis:100%;font-style:italic;font-size:14px;line-height:1.3;opacity:.85;cursor:pointer;transition:opacity .18s;box-sizing:content-box;height:2.6em;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;padding-bottom:env(safe-area-inset-bottom,0)} /* fixed 2-line height: a quote changing 1 to 2 lines resized the bar, and iPhone Safari moved the page while the keyboard was open */
+.restbar .rb-q{flex-basis:100%;font-style:italic;font-size:14px;line-height:1.3;opacity:.85;cursor:pointer;transition:opacity .18s;box-sizing:content-box;height:2.6em;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
+body.kb .restbar{visibility:hidden} /* keyboard open: the bar would sit behind it or float mid-screen on iPhone */ /* fixed 2-line height: a quote changing 1 to 2 lines resized the bar, and iPhone Safari moved the page while the keyboard was open */
 .restbar .rb-q.qfade{opacity:0}
 .restbar.done{background:var(--accent);color:var(--accent-ink)}
 .rb-l{min-width:0}
@@ -1193,6 +1194,16 @@ function tickRest(){
   if (left < -20 && !typing()) { active.rest = null; saveActive(); }
 }
 setInterval(tickRest, 250);
+/* iPhone: after the keyboard closes, fixed bars can stay lifted by the keyboard's height. Pin the bar to the bottom of what's actually visible. */
+(() => {
+  const bar = document.getElementById("restbar"), vv = window.visualViewport;
+  const place = () => { if (!bar) return; const off = vv ? Math.round(vv.offsetTop + vv.height - window.innerHeight) : 0; bar.style.transform = off > 0 ? `translateY(${off}px)` : ""; };
+  const kb = on => { document.body.classList.toggle("kb", on); setTimeout(place, 50); setTimeout(place, 400); };
+  document.addEventListener("focusin", e => { if (e.target.matches && e.target.matches("#sessbox input:not([type=checkbox]), #sessbox textarea, #sessbox select")) kb(true); });
+  document.addEventListener("focusout", e => { if (e.target.matches && e.target.matches("#sessbox input, #sessbox textarea, #sessbox select")) setTimeout(() => { if (!document.activeElement || !document.activeElement.matches("#sessbox input:not([type=checkbox]), #sessbox textarea, #sessbox select")) kb(false); }, 60); });
+  if (vv) { vv.addEventListener("resize", place); vv.addEventListener("scroll", place); }
+  addEventListener("scroll", place, {passive: true}); addEventListener("resize", place);
+})();
 document.getElementById("restbar").addEventListener("click", e => {
   const b = e.target.closest("[data-rb]"); if (!b || !active || !active.rest) return;
   const r = active.rest, v = b.dataset.rb;
