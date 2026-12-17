@@ -961,6 +961,7 @@ $("#list").addEventListener("click", async e => {
   if (act === "nigside") { nigForm.side = b.dataset.v === "—" ? "" : b.dataset.v; nigForm.note = (document.getElementById("nig-note") || {}).value || nigForm.note || ""; render(); return; }
   if (act === "nigsave") { niggles.push({id: "n" + Date.now().toString(36), area: nigForm.area, side: nigForm.side || "", note: ((document.getElementById("nig-note") || {}).value || "").trim(), start: iso(new Date())}); nigForm = {}; saveNiggles(); render(); return; }
   if (act === "nigend") { const n = niggles.find(x => x.id === b.dataset.id); if (n) { n.end = iso(new Date()); saveNiggles(); render(); } return; }
+  if (act === "pgearly" || act === "pgnoearly") { const P = progAt(); cyc.early = {...(cyc.early || {})}; if (act === "pgearly") cyc.early[P.n] = P.w + 1; else delete cyc.early[P.n]; saveCyc(); render(); return; }
   if (act === "pgrepeat" || act === "pgunrepeat") { const nx = iso(new Date(monday(new Date()).getTime() + 7 * 864e5 + 12 * 36e5)); cyc.repeats = (cyc.repeats || []).filter(r => r !== nx); if (act === "pgrepeat") cyc.repeats.push(nx); saveCyc(); render(); return; }
   if (act === "goweigh") { const i = document.getElementById("bw-kg"); if (i) { i.scrollIntoView({block: "center"}); i.focus(); } return; }
   if (act === "rn") { renameEx = b.dataset.ex; render(); setTimeout(() => document.getElementById("rn-name")?.focus(), 0); return; }
@@ -1030,7 +1031,7 @@ $("#list").addEventListener("change", async e => {
     if (Array.isArray(d.niggles)) { const have = new Set(niggles.map(n => n.id)); niggles = [...niggles, ...d.niggles.filter(n => !have.has(n.id))]; saveNiggles(); }
     if (Array.isArray(d.goals)) { const have = new Set(goals.map(n => n.id)); goals = [...goals, ...d.goals.filter(n => !have.has(n.id))]; saveGoals(); }
     if (!FRIENDS && d.cycle && typeof d.cycle === "object" && cyc) {   /* programme: keep what this phone has, add what the backup adds */
-      const C = d.cycle; cyc.repeats = [...new Set([...(cyc.repeats || []), ...(C.repeats || [])])];
+      const C = d.cycle; cyc.repeats = [...new Set([...(cyc.repeats || []), ...(C.repeats || [])])]; cyc.early = {...(C.early || {}), ...(cyc.early || {})};
       for (const k of ["tests", "maxes", "adj"]) { const T = C[k] || {}; for (const n in T) cyc[k][n] = {...T[n], ...(cyc[k][n] || {})}; }
       saveCyc(); }
     if (Array.isArray(d.coach)) COACH.importData(d.coach);
@@ -1150,6 +1151,7 @@ const allPlans = () => DATA.workouts.map(w => ({id:w.id, name:w.name, custom:fal
 const CYKEY = "gl-cycle-v1";
 let cyc = FRIENDS ? null : rd(CYKEY, null);
 if (!FRIENDS && (!cyc || typeof cyc !== "object")) { cyc = {start: "2026-11-09", repeats: [], tests: {}, maxes: {}, adj: {}}; wr(CYKEY, cyc); }
+if (!FRIENDS && cyc && !cyc.mEarly1) { cyc.early = {...(cyc.early || {}), 1: 7}; cyc.mEarly1 = true; wr(CYKEY, cyc); }   /* 17 Dec: easier week moved to 21-27 Dec (week 7) */
 const saveCyc = () => { if (cyc) wr(CYKEY, cyc); };
 const BLEN = n => n === 1 ? 10 : 8;
 const SCHEME = {main: [[4,6,.75],[4,5,.775],[4,4,.80],[4,4,.825],[4,3,.85],[3,2,.90]], volume: [[3,10,.65],[3,9,.675],[3,8,.70],[3,8,.725],[3,6,.75],[3,6,.775]]};
@@ -1270,6 +1272,10 @@ const planKg = r => { const m = String(r || "").match(/@\s*([\d.]+)\s*kg/i); ret
 const roundTo = (v, st) => Math.round(v / st) * st;
 const isBarbellMain = ex => /bench press|squat|deadlift|overhead press|clean|\brdl\b/i.test(ex) && !/belt|dumbbell|smith|pendulum|hack|split|goblet|machine|\bdb\b/i.test(ex);
 
+/* easier week brought forward: cyc.early[block] = the week it moves to; the build weeks it replaced run after it, so the test week doesn't move */
+const earlyAt = n => { const e = cyc && cyc.early && +cyc.early[n]; return e >= 2 && e < BLEN(n) - 1 ? e : 0; };
+function phaseOf(n, w){ const len = BLEN(n), e = earlyAt(n);
+  if (w === len) return "test"; if (e) return w === e ? "deload" : "build"; return w === len - 1 ? "deload" : "build"; }
 function progAt(d = new Date()){
   if (!cyc) return null;
   const m = monday(d), mi = iso(m), s = new Date(cyc.start + "T00:00:00");
@@ -1277,8 +1283,8 @@ function progAt(d = new Date()){
   const R = (cyc.repeats || []).filter(r => r >= cyc.start && r <= mi), repeat = (cyc.repeats || []).includes(mi);
   let k = Math.max(0, wk - R.length), n = 1, idx0 = 0;
   while (k >= BLEN(n)) { k -= BLEN(n); idx0 += BLEN(n); n++; }
-  const len = BLEN(n), w = k + 1, phase = w <= len - 2 ? "build" : w === len - 1 ? "deload" : "test";
-  return {n, w, len, phase, variant: n % 2 ? "A" : "B", repeat, mi, progIdx: idx0 + k};
+  const len = BLEN(n), w = k + 1, phase = phaseOf(n, w), e = earlyAt(n);
+  return {n, w, len, phase, bw: e && w > e ? w - 1 : w, early: !!e, variant: n % 2 ? "A" : "B", repeat, mi, progIdx: idx0 + k};
 }
 /* calendar Monday on which a given programme week index starts (repeated weeks push it back) */
 function mondayOfProg(pi){
@@ -1333,7 +1339,7 @@ function planFor(w){
       const mx = maxFor(P.n, i.ex); if (!mx) return;
       const adj = ((cyc.adj[P.n] || {})[i.ex]) || 0;
       if (P.phase === "deload") { i.pct = 0.65; i.kgPct = roundTo(mx * 0.65, 2.5); i.sets = "3"; i.reps = `5 @ 65% (${num(i.kgPct)} kg)`; return; }
-      const sc = SCHEME[i.role][Math.min(P.w, 6) - 1]; i.pct = Math.round((sc[2] + adj) * 1000) / 1000; i.kgPct = roundTo(mx * i.pct, 2.5);
+      const sc = SCHEME[i.role][Math.min(P.bw, 6) - 1]; i.pct = Math.round((sc[2] + adj) * 1000) / 1000; i.kgPct = roundTo(mx * i.pct, 2.5);
       i.sets = String(sc[0]); i.reps = `${sc[1]} @ ${Math.round(i.pct * 1000) / 10}% (${num(i.kgPct)} kg)`;
     });
   }
@@ -1474,11 +1480,12 @@ let readyFor = null, readyAns = {};
 const TEST_DAYS = () => Object.entries(DATA.tests || {}).map(([wid, ex]) => { const w = DATA.workouts.find(x => x.id === wid); return `${w ? w.name.split(":")[0].slice(0, 3) : wid} ${ex.replace("Barbell ", "").replace("Seated ", "seated ")}`; }).join(" · ");
 function progBanner(){
   const P = progAt(); if (!P) return "";
-  const boxes = Array.from({length: P.len}, (_, k) => { const w = k + 1, ph = w <= P.len - 2 ? "b" : w === P.len - 1 ? "d" : "t";
+  const boxes = Array.from({length: P.len}, (_, k) => { const w = k + 1, ph = ({build: "b", deload: "d", test: "t"})[phaseOf(P.n, w)];
     return `<span class="pgw ${ph}${w === P.w ? " now" : ""}${w < P.w ? " past" : ""}" title="Week ${w}">${w}</span>`; }).join("");
   const testStart = mondayOfProg(blockStartIdx(P.n) + P.len - 1), nextStart = mondayOfProg(blockStartIdx(P.n + 1));
   const mx = P.n >= 2 ? ["Barbell Bench Press", "Back Squat", "Seated Barbell Overhead Press"].map(ex => { const v = maxFor(P.n, ex); return v ? `${ex.replace("Barbell ", "").replace("Seated ", "")} ${num(v)}` : ""; }).filter(Boolean).join(" · ") : "";
   const note = P.phase === "build" ? (P.n === 1 ? `Weights go up as you hit the top of each rep range. Test week starts ${fmtD(testStart)}.` : `Main lifts run on % of your ${Object.values(cyc.maxes[P.n] || {}).some(m => m.src === "tested") ? "tested" : "estimated"} max (${mx}). Easy sessions push the % up; RPE 9.5+ or missed reps bring it down.`)
+    : P.phase === "deload" && P.early ? `Easier week, brought forward because fatigue was building: about 10% lighter, one set fewer, stop at RPE 7–8. Then ${P.len - 1 - P.w} more build weeks, and test week starts ${fmtD(testStart)}.`
     : P.phase === "deload" ? `About 10% lighter, one set fewer, stop at RPE 7–8. Fatigue drops so the test week shows your real strength. Test week starts ${fmtD(testStart)}.`
     : `Work up to a heavy single: ${TEST_DAYS()} (cleans only if your technique feels sharp). Everything else is light. Block ${P.n + 1} starts ${fmtD(nextStart)}, built from these results.`;
   const bs = bwSorted(), lb = bs[bs.length - 1], since = lb ? Math.round((Date.now() - new Date(lb.date + "T12:00:00")) / 864e5) : null;
@@ -1650,7 +1657,9 @@ function progCard(){
     ${tests.length ? `<div class="sec"><h3>Test results</h3>${tests.map(([n, T]) => `<div class="hint"><b style="color:var(--ink)">Block ${n}:</b> ${Object.entries(T).map(([ex, t]) => { const pm = prevMax(+n, ex); return `${esc(ex)} ${num(t.kg)} kg${pm ? ` (${t.kg - pm >= 0 ? "+" : ""}${num(t.kg - pm)})` : ""} · ${fmtD(t.date)}`; }).join("; ")}</div>`).join("")}</div>` : ""}
     ${(() => { const nx = iso(new Date(monday(new Date()).getTime() + 7 * 864e5 + 12 * 36e5)), on = (cyc.repeats || []).includes(nx);
       return `<div class="row" style="margin-top:6px">${on ? `<button class="ghost" data-act="pgunrepeat">Undo: next week moves on to week ${P.w + 1}</button>` : `<button class="ghost" data-act="pgrepeat">Repeat week ${P.w} next week</button>`}</div>
-      <div class="hint">${on ? `Next week repeats week ${P.w}; everything after moves back a week.` : "For illness, travel or a bad week: next week runs this week's programme again, and everything after moves back a week."}</div>`; })()}
+      <div class="hint">${on ? `Next week repeats week ${P.w}; everything after moves back a week.` : "For illness, travel or a bad week: next week runs this week's programme again, and everything after moves back a week."}</div>
+      ${P.early && P.w <= earlyAt(P.n) ? `<div class="row" style="margin-top:6px"><button class="ghost" data-act="pgnoearly">Undo: easier week back to week ${P.len - 1}</button></div><div class="hint">Easier week moved to week ${earlyAt(P.n)}; the test week date doesn't change.</div>`
+        : !P.early && P.phase === "build" && P.w + 1 < P.len - 1 ? `<div class="row" style="margin-top:6px"><button class="ghost" data-act="pgearly">Take the easier week next week</button></div><div class="hint">Run down or flat for a couple of weeks? Next week becomes the easier week, the remaining build weeks follow, and the test week stays put.</div>` : ""}`; })()}
     ${goalsSection()}
     <details><summary>Block ${nb} exercises (${nv === "B" ? "new variations" : "back to block 1's lifts"})</summary>${plansNext.map(w => `<div class="hint"><b style="color:var(--ink)">${esc(w.name)}:</b> ${w.items.map(i => esc(i.ex)).join(", ")}</div>`).join("")}</details>
   </section>`;
