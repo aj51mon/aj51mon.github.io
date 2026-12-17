@@ -1148,7 +1148,7 @@ function lastTop(ex){
   const l = ss[ss.length-1]; const b = l.sets.reduce((a, x) => (x.kg || 0) > (a.kg || 0) || ((x.kg || 0) === (a.kg || 0) && x.reps > a.reps) ? x : a);
   return {d:l.d, kg:b.kg, reps:b.reps, bw:b.bw};
 }
-const allPlans = () => DATA.workouts.map(w => ({id:w.id, name:w.name, custom:false, ...(w.cardio ? {cardio: w.cardio} : {}), items:planFor(w)}))
+const allPlans = () => DATA.workouts.map(w => ({id:w.id, name:w.name, custom:false, ...(w.cardio ? {cardio: w.cardio} : {}), ...(w.prep ? {prep: w.prep} : {}), items:planFor(w)}))
   .concat(plans.map(p => ({...p, custom:true})));
 /* ---------- Programme: blocks of build weeks, then an easier week and a test week ----------
    Block 1 (started Mon 9 Nov 2026): 8 build weeks, easier week, test week. Later blocks: 6 build weeks, easier week, test week.
@@ -1307,6 +1307,18 @@ function maxFor(n, ex){
     if (!kg) { kg = bestE1(ex, "2000-01-01", st); if (kg) kg = Math.round(kg * 0.92 * 2) / 2; } }   /* older history only: a bigger safety margin */
   if (!kg) return null;
   cyc.maxes[n] = {...(cyc.maxes[n] || {}), [ex]: {kg, src}}; saveCyc(); return kg;
+}
+/* light back warm-up before the day's first bench press: ~70% of the day's pulldown weight, snapped to a stack weight you've used */
+function prepFor(p){
+  if (!p || !p.prep || p.custom) return null;
+  const at = p.items.findIndex(i => /bench press/i.test(i.ex)); if (at < 0) return null;
+  const j = p.items.findIndex(i => /pulldown/i.test(i.ex) && !/single-arm/i.test(i.ex)), ex = p.prep.ex;
+  let w = j >= 0 ? (targetFor(p, j).kg || 0) : 0;
+  if (!w) { const L = log.filter(l => l.ex === ex && l.kg && !l.bw && l.wu !== true).slice(-12); w = L.length ? Math.max(...L.map(l => l.kg)) : 0; }
+  let kg = null;
+  if (w) { const goal = w * 0.7, used = [...new Set(log.filter(l => l.ex === ex && l.kg && !l.bw).map(l => l.kg))];
+    kg = used.length ? used.reduce((a, v) => Math.abs(v - goal) < Math.abs(a - goal) ? v : a) : roundTo(goal, 2.5); }
+  return {at, ex, sets: p.prep.sets, reps: p.prep.reps, kg};
 }
 function planFor(w){
   let items = w.items.map(i => ({...i}));
@@ -1685,12 +1697,16 @@ function todayCard(){
     return `<li><span class="n">${i+1}</span><span class="x">${esc(it.ex)}<div class="hint" style="font-weight:400">${wu.length ? `Warm up ${wu.map(w => `${num(w.kg)}×${w.reps}`).join(", ")}. ` : ""}${t.why ? esc(t.why[0].toUpperCase() + t.why.slice(1)) + "." : ""}${NG.length ? `<span class="nigwarn"> ${NG.map(n => esc(n.area)).join(", ")} niggle: ${swapsFor(it.ex).ok.length ? `swap to ${esc(swapsFor(it.ex).ok[0])} in the workout (tap Swap)` : "go lighter or skip"}.</span>` : ""}</div></span>
       <span class="r">${t.test ? `<b>Test</b> · singles` : `<b>${esc(String(t.sets || it.sets))}</b> × ${esc(t.sets && t.reps ? String(t.reps) : repsTxt)}`}${t.kg ? `<br><b>${num(t.kg)} kg${isPerHand(it.ex) ? "/hand" : ""}</b>` : ""}</span></li>`;
   }).join("");
+  const PR = prepFor(p);
+  const prepRow = PR ? `<li><span class="n">↑</span><span class="x">${esc(PR.ex)}<div class="hint" style="font-weight:400">Back warm-up before bench: light and controlled, squeeze the shoulder blades down. Logged as warm-ups.</div></span><span class="r"><b>${PR.sets}</b> × ${PR.reps}${PR.kg ? `<br><b>${num(PR.kg)} kg</b>` : ""}</span></li>` : "";
+  const rows2 = PR ? rows.split("<li>").filter(Boolean).map((r, k) => (k === PR.at ? prepRow : "") + "<li>" + r).join("") : rows;
+  if (PR) mins_ += PR.sets * 1.5;
   return `<section class="card sesscard" style="gap:6px">
     <div class="wh"><div><span class="wid">${isToday ? "Today" : "Catch-up"} · ${esc(p.id)}</span><h2 style="margin-top:6px">${esc(p.name.replace(/^\w+:\s*/, ""))}</h2>
       ${isToday ? "" : `<div class="hint" style="color:var(--ink)">${esc(first.day)}'s session hasn't been done this week.</div>`}
       <div class="meta">${p.items.length} exercises · about ${Math.round(mins_ / 5) * 5} min</div></div></div>
     ${todayCue ? `<div class="note" style="margin-top:4px">${todayCue[1].map(esc).join(" ")}</div>` : p.note ? `<div class="note" style="margin-top:4px">${esc(p.note)}</div>` : ""}
-    <ol class="steps" style="margin-top:4px">${rows}</ol>
+    <ol class="steps" style="margin-top:4px">${rows2}</ol>
     ${readyFor === p.id ? readyForm(p) : `<button class="primary startbtn" data-act="start" data-pid="${esc(p.id)}">${isToday ? "Start today's workout" : `Start ${esc(first.day)}'s workout`}</button>`}
     ${readyFor && readyFor !== p.id ? readyForm(allPlans().find(x => x.id === readyFor) || p) : ""}
     ${WS.pending.length > 1 ? `<div class="hint" style="margin-top:6px">Also still to do this week:</div><div class="planchips">${WS.pending.slice(1).map(x => `<button class="chip" data-act="start" data-pid="${esc(x.p.id)}">${esc(x.p.name)}</button>`).join("")}</div>` : ""}
@@ -1707,6 +1723,9 @@ function startWorkout(pid, ready){
     if (t.test && t.kg) it.queue = testQueue(i.ex, t).map(q => ({...q, kg: tk(q.kg)}));
     else if (t.kg || t.reps) it.queue = [...warmups(i.ex, tk(t.kg), t.reps).map(w => ({...w, wu: true})), ...Array.from({length: ns}, () => ({kg: tk(t.kg), reps: t.reps}))];
     it.why = t.why + (trim && t.kg ? ` Trimmed ${Math.round(trim * 100)}% for today (readiness check).` : ""); return it; }) : [], cardio: []};
+  const PR = p && prepFor(p);
+  if (PR) { const it = mkItem(PR.ex, null); it.prep = true; it.queue = Array.from({length: PR.sets}, () => ({kg: PR.kg, reps: PR.reps, wu: true}));
+    it.why = "Back warm-up before bench: light, 2 s lowering, shoulder blades down. These sets count as warm-ups, so they don't affect your pulldown targets."; active.items.splice(PR.at, 0, it); }
   saveActive(); viewSid = null; builder = null; setTab("lifts"); scrollTo(0, 0);
 }
 
@@ -2218,9 +2237,9 @@ function sessClick(e){
     it.closed = false; if (!it.seg) it.seg = now;
     const rq = document.getElementById("sq-" + i).value;
     const qn = it.queue && it.queue[it.sets.length];
-    it.sets.push(it.carry && !it.bw ? {kg, reps: 1, dist: reps, carry: true, bw: false, ph: !!it.ph, ts: now} : {...(it.setup ? {setup: it.setup} : {}), kg: it.bw ? null : kg, reps, bw: it.bw, ph: !it.bw && !!it.ph, ts: now, ...(rq !== "" ? {rpe: +rq} : {}), ...(qn && qn.wu && Math.abs(qn.kg - kg) < 0.01 ? {wu: true} : {})});
+    it.sets.push(it.carry && !it.bw ? {kg, reps: 1, dist: reps, carry: true, bw: false, ph: !!it.ph, ts: now} : {...(it.setup ? {setup: it.setup} : {}), kg: it.bw ? null : kg, reps, bw: it.bw, ph: !it.bw && !!it.ph, ts: now, ...(rq !== "" ? {rpe: +rq} : {}), ...(it.prep || (qn && qn.wu && Math.abs(qn.kg - kg) < 0.01) ? {wu: true} : {})});
     primeAudio(); keepAwake(true);
-    const dur = qn && qn.wu ? 60 : restFor(it); active.rest = {ex: it.ex, dur, end: now + dur * 1000};
+    const dur = it.prep || (qn && qn.wu) ? 60 : restFor(it); active.rest = {ex: it.ex, dur, end: now + dur * 1000};
     active.edit = null; saveActive(); render(); tickRest();
   }
   else if (act === "quote") { showQuote(true); return; }

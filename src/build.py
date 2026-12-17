@@ -78,7 +78,7 @@ idx_r += [["W011","Bulletproof Legs for Runners","Injury Prevention","Unilateral
 # (exercise, sets, reps/load, body, secondary, tags, equipment, notes)
 PROGRAM = [
  ("W004","Monday: Upper Strength","Strength","Upper Body, Push, Pull, Hypertrophy",[
-  ("Barbell Bench Press","4","4 @ 92.5 kg","Chest","Anterior deltoids, Triceps","Push, Strength, Bilateral, Upper Body","Barbell, bench","Heavy bench day. 7 Dec: 92.5 x 4 x 4 @8.5-9.5. Repeat 92.5 until every set is RPE 9 or less, then 95 kg"),
+  ("Barbell Bench Press","4","4 @ 92.5 kg","Chest","Anterior deltoids, Triceps","Push, Strength, Bilateral, Upper Body","Barbell, bench","Heavy bench day. Back warm-up first: 2 x 12 light lat pulldowns (~70% of the day's pulldown weight). 7 Dec: 92.5 x 4 x 4 @8.5-9.5. Repeat 92.5 until every set is RPE 9 or less, then 95 kg"),
   ("Lat Pulldown","4","6-8 @ 73 kg","Back","Lats, Biceps","Pull, Strength, Upper Body","Cable stack","7 Dec: 73 x 8 x 4 @7-9. Next stack step when all 4 sets reach 8 at RPE 9 or less"),
   ("Seated Barbell Overhead Press","3","5 @ 52.5 kg","Shoulders","Triceps","Push, Strength, Upper Body","Barbell, bench","7 Dec: 50 x 5, then 52.5 x 5 x 2 @8.5-9. Get 3 x 5 at 52.5, then 55 kg"),
   ("Barbell Row","3","8 @ 70 kg","Back","Lats, Mid-back, Biceps","Pull, Strength, Bilateral, Upper Body","Barbell","7 Dec: 60 x 8, 70 x 8 x 2 @8.5-9.5. Add 2.5 kg when all sets reach 8 at RPE 9 or less. Flat back, pull to the lower ribs"),
@@ -100,7 +100,7 @@ PROGRAM = [
   ("Farmer's Carry","3","30-40 m @ 28 kg/hand","Full Body","Forearms, Core, Traps","Conditioning, Strength, Balance / Stability","Dumbbells or handles","Heavy but upright"),
  ]),
  ("W007","Thursday: Upper Volume","Hypertrophy","Upper Body, Push, Pull, Strength",[
-  ("Barbell Bench Press","3","8 @ 85 kg","Chest","Anterior deltoids, Triceps","Push, Hypertrophy, Bilateral, Upper Body","Barbell, bench","Volume day: RPE 8-9, never a max. 11 Dec: 87.5 x 8 @10, then 85 x 8, 7, 7. Get 85 x 8 x 3 at RPE 9 or less, then 87.5"),
+  ("Barbell Bench Press","3","8 @ 85 kg","Chest","Anterior deltoids, Triceps","Push, Hypertrophy, Bilateral, Upper Body","Barbell, bench","Volume day: RPE 8-9, never a max. Back warm-up first: 2 x 12 light lat pulldowns. 11 Dec: 87.5 x 8 @10, then 85 x 8, 7, 7. Get 85 x 8 x 3 at RPE 9 or less, then 87.5"),
   ("Barbell Row","3","8-10 @ 70 kg","Back","Lats, Mid-back, Biceps","Pull, Hypertrophy, Bilateral, Upper Body","Barbell","11 Dec: 60 x 8, 70 x 8, 7 @8.5-9.5. Volume day: get 3 x 8-10 at 70 before adding load"),
   ("Lat Pulldown","3","10-12 @ 66 kg","Back","Lats, Biceps","Pull, Hypertrophy, Upper Body","Cable stack","Lighter than Monday: this is the 10-12 rep day. 11 Dec used Monday's 73 kg (8 reps). One warm-up set at ~50 kg is enough"),
   ("Incline Dumbbell Press","3","8-10 @ 30 kg/hand","Chest","Upper chest, Anterior deltoids, Triceps","Push, Hypertrophy, Upper Body","Dumbbells, incline bench","11 Dec: 30 x 10 x 3 @8-8.5. Next: 32 kg/hand"),
@@ -231,6 +231,8 @@ ROLES = {("W004","Barbell Bench Press"):"main", ("W004","Seated Barbell Overhead
 for (wid, ex), role in ROLES.items():
     for it in wk[wid]["items"]:
         if it["ex"] == ex: it["role"] = role
+# Light back warm-up before bench (Aaron's request, 17 Dec): shown before the first bench press of the day, logged as warm-ups
+for wid in ("W004","W007"): wk[wid]["prep"] = {"ex":"Lat Pulldown","sets":2,"reps":12}
 TESTS = {"W004":"Barbell Bench Press", "W005":"Back Squat", "W007":"Seated Barbell Overhead Press", "W008":"Hang Power Clean"}
 # Variant B (used in even-numbered blocks). Main lifts stay fixed so tests compare like with like; second-day presses,
 # accessories and power work rotate (systematic variation, changed per block not per session: Kassiano et al. 2022).
