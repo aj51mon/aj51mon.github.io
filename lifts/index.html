@@ -654,7 +654,7 @@ const RANGES = {"4w":28, "12w":84, "1y":365, "all":null};
 const RLABEL = {"4w":"4 weeks", "12w":"12 weeks", "1y":"1 year", "all":"all time"};
 const METRICS = {
   top:   {label:"Top set", unit:"kg",   f:s => Math.max(...working(s.sets).map(x => x.kg))},
-  e1rm:  {label:"Est. 1RM", unit:"kg",  f:s => Math.max(...working(s.sets).map(x => x.reps === 1 ? x.kg : x.kg * (1 + x.reps / 30)))},
+  e1rm:  {label:"Est. 1RM", unit:"kg",  f:s => Math.max(...working(s.sets).map(x => e1(x)))},
   vol:   {label:"Volume", unit:"kg",    f:s => working(s.sets).reduce((a, x) => a + x.kg * x.reps * (x.ph ? 2 : 1), 0)},
   best:  {label:"Best set", unit:"reps", f:s => Math.max(...s.sets.map(x => x.reps))},
   total: {label:"Total reps", unit:"reps", f:s => working(s.sets).reduce((a, x) => a + x.reps, 0)},
@@ -676,7 +676,10 @@ const STANDARDS = [
   {key:"Overhead press", cut:[0.35, 0.55, 0.8, 1.05, 1.35], f:[0.2, 0.35, 0.5, 0.75, 1.0], test:n => /overhead press|\bohp\b|military press|shoulder press/i.test(n) && !/dumbbell|\bdb\b|seated|machine|landmine|push press/i.test(n)}
 ];
 const stdFor = ex => STANDARDS.find(s => s.test(ex)) || null;
-const e1 = x => x.reps === 1 ? x.kg : x.kg * (1 + x.reps / 30);
+/* Estimated 1RM, RPE-aware: reps you had left (10 − RPE) are added to the reps done, so a 4-rep set at RPE 8.5 and an 8-rep set at RPE 10
+   give comparable numbers. Without an RPE the set counts as all-out (plain Epley). */
+const rirOf = x => x.rpe != null && x.rpe !== "" ? Math.max(0, 10 - +x.rpe) : 0;
+const e1 = x => { const R = x.reps + rirOf(x); return R <= 1 ? x.kg : x.kg * (1 + Math.min(R, 15) / 30); };
 /* Warm-ups: lighter sets (under 80% of the day's top weight) logged before the first set near the top weight (90%+).
    A set's own wu flag (set by tapping it) always wins. */
 function wuFlags(sets){
@@ -827,7 +830,7 @@ function liftCard(ex){
         const prE = pr ? e1(pr) : null;
         return chartSVG(inR, unit, false, {second: act, ref: prE ? {v: prE, label: `Pre-app best ${num(prE)}`} : null}) + `<div class="legend"><span><i></i>Estimated 1RM</span><span><i class="d"></i>Heaviest weight lifted</span>${prE ? `<span><i class="r"></i>Pre-app best</span>` : ""}</div>`;
       })()}` : `<div class="note">${m === "ratio" && !bwlog.length ? "Log your bodyweight above to see this chart." : `No sessions in the last ${RLABEL[range]}. Pick a longer range.`}</div>`}
-      ${m === "e1rm" ? `<div class="note">Estimated 1RM uses the Epley formula on your best set each day. Estimates from sets of 3+ reps can be about 5% out either way; a heavy single you actually lift is the better number.</div>` : ""}
+      ${m === "e1rm" ? `<div class="note">Estimated 1RM uses the Epley formula on your best set each day, adjusted for RPE: reps you had left in the tank count too, so heavy low-rep days and lighter high-rep days compare fairly. Log RPE for accurate numbers; a heavy single you actually lift is still the best number.</div>` : ""}
       ${bw || ss.some(s2 => s2.sets.some(x => x.carry)) ? "" : (() => { const pr = priorOf(ex);
         if (priorEdit === ex) return `<div class="addrow" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;margin-top:10px"><input id="pr-kg" type="number" inputmode="decimal" placeholder="kg" value="${pr ? pr.kg : ""}" aria-label="kg"><input id="pr-reps" type="number" inputmode="numeric" placeholder="reps" value="${pr ? pr.reps : "1"}" aria-label="reps"><button class="ghost" data-act="prsave" data-ex="${esc(ex)}">Save</button></div><div class="hint">Your best before you started logging. Leave kg empty and save to remove it.</div>`;
         if (!pr) return `<button class="linkbtn" style="margin-top:8px" data-act="predit" data-ex="${esc(ex)}">Add your best from before the app</button>`;
@@ -1300,7 +1303,8 @@ function maxFor(n, ex){
   const fz = (cyc.maxes[n] || {})[ex]; if (fz) return fz.kg;
   const t = (cyc.tests[n - 1] || {})[ex];
   let kg = t ? t.kg : null, src = t ? "tested" : "estimated";
-  if (!kg) { const st = mondayOfProg(blockStartIdx(n)) || iso(new Date()); kg = bestE1(ex, iso(new Date(new Date(st + "T12:00:00") - 42 * 864e5)), st); if (kg) kg = Math.round(kg * 0.97 * 2) / 2; }
+  if (!kg) { const st = mondayOfProg(blockStartIdx(n)) || iso(new Date()); kg = bestE1(ex, iso(new Date(new Date(st + "T12:00:00") - 42 * 864e5)), st); if (kg) kg = Math.round(kg * 0.97 * 2) / 2;
+    if (!kg) { kg = bestE1(ex, "2000-01-01", st); if (kg) kg = Math.round(kg * 0.92 * 2) / 2; } }   /* older history only: a bigger safety margin */
   if (!kg) return null;
   cyc.maxes[n] = {...(cyc.maxes[n] || {}), [ex]: {kg, src}}; saveCyc(); return kg;
 }
@@ -1376,9 +1380,12 @@ function targetFor(p, i){
   if (!t.kg && !it.est && P && !defaultBW(it.ex) && !isCarry(it.ex) && !isCable(it.ex) && !wsess.some(r => r.wid === p.id && normalSess(r) && r.items.some(x => x.ex === it.ex))) { const lt = lastTopNormal(it.ex); if (lt) t = {...t, kg: lt.kg, why: `from your last ${it.ex} (${fmtD(lt.d)}, ${num(lt.kg)} × ${lt.reps}): same weight, aim for the top of the range`}; }
   /* higher-rep barbell work is capped at about RPE 8.5 for those reps, from your recent estimated max */
   if (t.kg && !t.test && isBarbellMain(it.ex) && (t.reps || 0) >= 6 && (it.role === "volume" || /repeat|one more rep|RPE 10/.test(t.why || ""))) {   /* only when the weight has been a struggle, so normal progression isn't held back */
-    const from = iso(new Date(Date.now() - 56 * 864e5)); let e = bestE1(it.ex, from, iso(new Date())) || 0;
-    log.forEach(l => { if (l.ex === it.ex && !l.bw && l.kg && l.wu !== true && l.date >= from) e = Math.max(e, e1(l)); });   /* all rep ranges: the cap must never sit below what you've already done */
-    if (e) { const cap = Math.floor(e / (1 + t.reps / 30) * 0.97 / 2.5) * 2.5; if (t.kg > cap) t = {...t, kg: cap, why: `${t.why}; capped at ${num(cap)} kg, about RPE 8.5 for ${t.reps} reps from your estimated max (${num(Math.round(e))} kg)`}; }
+    /* typical recent max: median of the best est. 1RM from each of your last 4 sessions of this lift (any day), so one generous RPE entry can't inflate it */
+    const from = iso(new Date(Date.now() - 56 * 864e5)), byS = {};
+    log.forEach(l => { if (l.ex === it.ex && !l.bw && l.kg && l.wu !== true && l.date >= from) { const k = l.sid || l.date; byS[k] = Math.max(byS[k] || 0, e1(l)); } });
+    const last4 = Object.entries(byS).sort((a, b) => { const da = (wsess.find(r => r.id === a[0]) || {}).start || 0, db = (wsess.find(r => r.id === b[0]) || {}).start || 0; return db - da; }).slice(0, 4).map(x => x[1]).sort((a, b) => a - b);
+    const e = last4.length ? (last4.length % 2 ? last4[(last4.length - 1) / 2] : (last4[last4.length / 2 - 1] + last4[last4.length / 2]) / 2) : 0;
+    if (e) { const cap = Math.floor(e / (1 + (t.reps + 1.5) / 30) / 2.5) * 2.5;   /* RPE 8.5 = 1.5 reps in reserve */ if (t.kg > cap) t = {...t, kg: cap, why: `${t.why}; capped at ${num(cap)} kg, about RPE 8.5 for ${t.reps} reps from your typical recent max (${num(Math.round(e))} kg)`}; }
   }
   if (P && t.kg && !it.est) {   /* lift returning after a block away: restart 10% lighter */
     const last = wsess.filter(r => r.wid === p.id && normalSess(r) && r.items.some(x => x.ex === it.ex)).sort((a, b) => b.start - a.start)[0];
@@ -2578,7 +2585,7 @@ function mergeExport(store, exp) {
     if (!e.id || !e.ex || !e.date) continue;
     if (!store.sets[e.id]) added++;
     store.sets[e.id] = {ex:e.ex, d:e.date, kg:e.kg ?? null, r:e.reps ?? null, bw:!!e.bw,
-      wu:!!e.wu, ph:!!e.ph, ca:!!e.carry, di:e.dist ?? null, s:e.sid || null};
+      wu:!!e.wu, ph:!!e.ph, ca:!!e.carry, di:e.dist ?? null, s:e.sid || null, ri: e.rpe != null && e.rpe !== "" ? Math.max(0, 10 - +e.rpe) : 0};
   }
   for (const c of exp.cardio || []) if (c.id) store.cardio[c.id] = {t:c.type, d:c.date, di:c.dist, sec:c.secs, n:c.notes || ''};
   for (const b of exp.bodyweight || []) if (b.id) store.bw[b.id] = {d:b.date, kg:b.kg};
@@ -2616,11 +2623,11 @@ function analyse(store, opts) {
       const isCarry = work.some(s => s.ca);
       let best = 0, top = null;
       for (const s of work) {
-        const v = isCarry ? (s.kg || 0) * (s.di || 0) : isBw ? s.r : e1rm(s.kg, s.r);
+        const v = isCarry ? (s.kg || 0) * (s.di || 0) : isBw ? s.r : e1rm(s.kg, s.r + (s.ri || 0));
         if (v > best) { best = v; top = s; }
       }
       for (const s of work) {
-        const v = isCarry ? 1 : isBw ? s.r : e1rm(s.kg, s.r);
+        const v = isCarry ? 1 : isBw ? s.r : e1rm(s.kg, s.r + (s.ri || 0));
         hard.push({ex, d, s}); /* same rule as the rest of the app: every set that isn't a warm-up */
       }
       const vol = work.reduce((a, s) => a + (s.kg || 0) * (s.r || 0), 0);
@@ -3069,7 +3076,7 @@ function runUpdate(store, exp, prevReport, settings) {
       <li><b>Same rules every time.</b> Identical data gets identical feedback, so changes in what it says reflect changes in your training.</li>
       <li><b>Straight talk first.</b> The headline is the biggest problem, if there is one.</li>
       <li><b>Max 3 work-ons, each measurable</b> (goal-setting research: specific goals beat “do your best”). Each is graded hit / missed / pending at the next check-in; a missed one carries over, and if missed twice it becomes the headline.</li>
-      <li><b>Estimated 1RM</b> (Epley): kg × (1 + reps/30), reps capped at 15. Bodyweight moves use reps; carries use kg × metres.</li>
+      <li><b>Estimated 1RM</b> (Epley, RPE-aware): kg × (1 + (reps + reps in reserve)/30), where reps in reserve = 10 − RPE; capped at 15. Bodyweight moves use reps; carries use kg × metres.</li>
       <li><b>Hard set</b>: a non-warm-up set at ≥75% of that day's best e1RM for the lift.</li>
       <li><b>Volume targets</b> (hard sets/week, last 4 weeks; primary muscle 1, secondary ½): ~10 chest, back, quads; 8 shoulders, hamstrings; 6 arms; 4 core — dose–response meta-analysis (Schoenfeld et al., 2017), ~2×/week per muscle (Schoenfeld et al., 2016).</li>
       <li><b>Lift status</b>: PR = latest beat all before; Up = recent best above earlier best; Stalled = no new best in 3+ sessions over 2+ weeks; Down = last two under 93% of best.</li>
