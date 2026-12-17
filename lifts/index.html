@@ -1374,6 +1374,12 @@ function targetFor(p, i){
   let t = targetCore(p, i);
   if (!t.kg && it.est) { const e = estStart(it, rr0[1] || rr0[0]); if (e) t = {...t, kg: e, why: `new this block: estimated from your ${it.est.from}. Adjust so the last set is about RPE 8`}; }
   if (!t.kg && !it.est && P && !defaultBW(it.ex) && !isCarry(it.ex) && !isCable(it.ex) && !wsess.some(r => r.wid === p.id && normalSess(r) && r.items.some(x => x.ex === it.ex))) { const lt = lastTopNormal(it.ex); if (lt) t = {...t, kg: lt.kg, why: `from your last ${it.ex} (${fmtD(lt.d)}, ${num(lt.kg)} × ${lt.reps}): same weight, aim for the top of the range`}; }
+  /* higher-rep barbell work is capped at about RPE 8.5 for those reps, from your recent estimated max */
+  if (t.kg && !t.test && isBarbellMain(it.ex) && (t.reps || 0) >= 6) {
+    const from = iso(new Date(Date.now() - 56 * 864e5)); let e = bestE1(it.ex, from, iso(new Date())) || 0;
+    log.forEach(l => { if (l.ex === it.ex && !l.bw && l.kg && l.wu !== true && l.date >= from) e = Math.max(e, e1(l)); });   /* all rep ranges: the cap must never sit below what you've already done */
+    if (e) { const cap = Math.floor(e / (1 + t.reps / 30) * 0.97 / 2.5) * 2.5; if (t.kg > cap) t = {...t, kg: cap, why: `${t.why}; capped at ${num(cap)} kg, about RPE 8.5 for ${t.reps} reps from your estimated max (${num(Math.round(e))} kg)`}; }
+  }
   if (P && t.kg && !it.est) {   /* lift returning after a block away: restart 10% lighter */
     const last = wsess.filter(r => r.wid === p.id && normalSess(r) && r.items.some(x => x.ex === it.ex)).sort((a, b) => b.start - a.start)[0];
     if (last && (Date.now() - last.start) / 864e5 > 42) t = {...t, kg: roundTo(t.kg * 0.9, t.kg >= 20 ? 2.5 : 1), reps: rr0[0] || t.reps, why: `back after a block away (last ${fmtD(last.date)}): start about 10% lighter and build up`};
@@ -1401,7 +1407,11 @@ function targetCore(p, i){
   let W = li ? working(li.sets).filter(x => !x.bw && x.kg) : [];
   if (isCable(it.ex)) { const cur = setupOf(it.ex); W = W.filter(x => sameSetup(x.setup, cur)); if (!W.length && cur) return {kg: null, reps: rr[0], why: `first time on ${cur}: find a weight that leaves 1–2 reps in reserve`}; }
   if (!W.length) return pk ? {kg: pk, reps: rr[0], why: "starting weight"} : {kg: null, reps: rr[0], why: isCarry(it.ex) ? "pick a weight you can carry the full distance standing tall" : defaultBW(it.ex) ? "" : "pick a weight that leaves 1–2 reps in reserve"};
-  const top = Math.max(...W.map(x => x.kg)), atTop = W.filter(x => x.kg >= top - 0.01);
+  /* working weight = the heaviest weight you used for the planned number of sets (a one-off heavier set doesn't count) */
+  const workKg = S2 => { const ks = [...new Set(S2.map(x => x.kg))].sort((a, b) => b - a);
+    for (const k of ks) if (S2.filter(x => x.kg >= k - 0.01).length >= ns) return k;
+    const cnt = {}; S2.forEach(x => { cnt[x.kg] = (cnt[x.kg] || 0) + 1; }); return +Object.entries(cnt).sort((a, b) => b[1] - a[1] || b[0] - a[0])[0][0]; };
+  const top = workKg(W), atTop = W.filter(x => x.kg >= top - 0.01);
   const hi = rr[1] || rr[0], lo = rr[0];
   if (W.some(x => x.carry)) return hi && atTop.length >= ns && atTop.every(x => (x.dist || 0) >= hi) ? {kg: top + 2.5, reps: lo, why: `all sets covered ${hi} m last time`} : {kg: top, reps: hi, why: "same weight, cover the full distance"};
   const tR = Math.max(-1, ...W.map(x => x.rpe == null ? -1 : +x.rpe)), rTxt = tR >= 0 ? ` at RPE ${tR}` : "";
@@ -1410,7 +1420,14 @@ function targetCore(p, i){
     if (tR >= 0 && tR <= 7) return {kg: top + 5, reps: lo, why: `all ${atTop.length} sets hit ${hi}+ at only RPE ${tR}: bigger jump`};
     return {kg: top + 2.5, reps: lo, why: `all ${atTop.length} sets hit ${hi}+ last time${rTxt}`};
   }
-  if (lo && atTop.some(x => x.reps < lo)) return {kg: top, reps: lo, why: "repeat the weight, build the reps"};
+  if (lo && atTop.some(x => x.reps < lo)) {
+    /* missed reps two sessions running at the same weight: drop ~5% and rebuild */
+    const prev2 = wsess.filter(r => r.wid === p.id && r.id !== prev.id && r.start < prev.start && (p.custom || normalSess(r))).sort((a, b) => b.start - a.start)[0];
+    const l2 = prev2 && prev2.items.find(x => x.ex === it.ex), W2 = l2 ? working(l2.sets).filter(x => !x.bw && x.kg && !x.carry) : [];
+    if (W2.length && Math.abs(workKg(W2) - top) < 0.01 && W2.filter(x => x.kg >= top - 0.01).some(x => x.reps < lo)) {
+      const d = roundTo(top * 0.95, top >= 20 ? 2.5 : 1); return {kg: d, reps: lo, why: `missed reps at ${num(top)} kg two sessions running: drop about 5% and rebuild`}; }
+    return {kg: top, reps: lo, why: "repeat the weight, build the reps"};
+  }
   return {kg: top, reps: hi || lo, why: "same weight, aim for one more rep"};
 }
 /* Warm-up ramp. Heavy low-rep work (5 reps or fewer) gets an extra step, so the last warm-up is ~90% and the jump to the first working set is ~10%.
