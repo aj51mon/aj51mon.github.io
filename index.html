@@ -2338,7 +2338,7 @@ function sessChange(e){
   if (t.dataset.act === "sbw") { active.items[i].bw = t.checked; saveActive(); render(); }
   else if (t.dataset.act === "ssetup") { const v = normSetup(t.value), it = active.items[i]; it.setup = v; setupmap[it.ex.toLowerCase()] = v; wr("gl-setup-v1", setupmap);
     /* new setup before any sets: re-plan this exercise from history on that setup */
-    const p = active.wid && allPlans().find(x => x.id === active.wid), k = p ? p.items.findIndex(x => x.ex === it.ex) : -1;
+    const p = active.wid && allPlans().find(x => x.id === active.wid), k = p && !it.prep ? p.items.findIndex(x => x.ex === it.ex) : -1;
     if (k >= 0 && !it.sets.length) { const t2 = targetFor(p, k), ns = (range2(p.items[k].sets) || [3])[0]; it.queue = t2.kg || t2.reps ? Array.from({length: ns}, () => ({kg: t2.kg, reps: t2.reps})) : null; it.why = t2.why; }
     saveActive(); render(); }
   else if (t.dataset.act === "scarry") { active.items[i].carry = t.checked; saveActive(); render(); }
