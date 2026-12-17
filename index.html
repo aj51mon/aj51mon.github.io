@@ -1211,7 +1211,8 @@ setInterval(tickRest, 250);
 (() => {
   const bar = document.getElementById("restbar"), vv = window.visualViewport;
   const place = () => { if (!bar) return; const off = vv ? Math.round(vv.offsetTop + vv.height - window.innerHeight) : 0; bar.style.transform = off > 0 ? `translateY(${off}px)` : ""; };
-  const kb = on => { document.body.classList.toggle("kb", on); setTimeout(place, 50); setTimeout(place, 400); };
+  /* when the keyboard closes, nudge Safari to re-measure the screen (it can leave the view offset until the next scroll), then re-pin the bar */
+  const kb = on => { document.body.classList.toggle("kb", on); if (!on) [80, 250, 600].forEach(t => setTimeout(() => { if (vv && vv.offsetTop > 0) scrollTo(scrollX, scrollY); place(); }, t)); else setTimeout(place, 50); };
   document.addEventListener("focusin", e => { if (e.target.matches && e.target.matches("#sessbox input:not([type=checkbox]), #sessbox textarea, #sessbox select")) kb(true); });
   document.addEventListener("focusout", e => { if (e.target.matches && e.target.matches("#sessbox input, #sessbox textarea, #sessbox select")) setTimeout(() => { if (!document.activeElement || !document.activeElement.matches("#sessbox input:not([type=checkbox]), #sessbox textarea, #sessbox select")) kb(false); }, 60); });
   if (vv) { vv.addEventListener("resize", place); vv.addEventListener("scroll", place); }
