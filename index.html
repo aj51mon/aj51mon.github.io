@@ -1371,7 +1371,7 @@ function targetFor(p, i){
   if (!t.kg && it.est) { const e = estStart(it, rr0[1] || rr0[0]); if (e) t = {...t, kg: e, why: `new this block: estimated from your ${it.est.from}. Adjust so the last set is about RPE 8`}; }
   if (!t.kg && !it.est && P && !defaultBW(it.ex) && !isCarry(it.ex) && !isCable(it.ex) && !wsess.some(r => r.wid === p.id && normalSess(r) && r.items.some(x => x.ex === it.ex))) { const lt = lastTopNormal(it.ex); if (lt) t = {...t, kg: lt.kg, why: `from your last ${it.ex} (${fmtD(lt.d)}, ${num(lt.kg)} × ${lt.reps}): same weight, aim for the top of the range`}; }
   /* higher-rep barbell work is capped at about RPE 8.5 for those reps, from your recent estimated max */
-  if (t.kg && !t.test && isBarbellMain(it.ex) && (t.reps || 0) >= 6) {
+  if (t.kg && !t.test && isBarbellMain(it.ex) && (t.reps || 0) >= 6 && (it.role === "volume" || /repeat|one more rep|RPE 10/.test(t.why || ""))) {   /* only when the weight has been a struggle, so normal progression isn't held back */
     const from = iso(new Date(Date.now() - 56 * 864e5)); let e = bestE1(it.ex, from, iso(new Date())) || 0;
     log.forEach(l => { if (l.ex === it.ex && !l.bw && l.kg && l.wu !== true && l.date >= from) e = Math.max(e, e1(l)); });   /* all rep ranges: the cap must never sit below what you've already done */
     if (e) { const cap = Math.floor(e / (1 + t.reps / 30) * 0.97 / 2.5) * 2.5; if (t.kg > cap) t = {...t, kg: cap, why: `${t.why}; capped at ${num(cap)} kg, about RPE 8.5 for ${t.reps} reps from your estimated max (${num(Math.round(e))} kg)`}; }
